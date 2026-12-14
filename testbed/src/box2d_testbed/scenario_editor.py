@@ -86,15 +86,27 @@ def add_editor_marker(editor, line: int, color: int, message: str) -> None:
 def set_python_language(editor) -> None:
     """Turn on Python highlighting, whichever binding version this is.
 
-    ImGuiColorTextEdit's Python API was reworked during imgui_bundle 1.92:
-    ``set_language(TextEditor.Language.python)`` today, and
-    ``set_language_definition(TextEditor.LanguageDefinitionId.python)`` before
-    that -- which is the version Pyodide pins, so the browser build needs the
-    older spelling. Same problem as add_polyline in debug_draw_imgui, and the
-    same fix: ask the binding what it has rather than assume.
+    ImGuiColorTextEdit's Python API has changed twice: since imgui_bundle
+    1.93.101 languages are looked up by name,
+    ``set_language(TextEditor.lookup_language("Python"))``; from 1.92 it was
+    ``set_language(TextEditor.Language.python)``, and before that
+    ``set_language_definition(TextEditor.LanguageDefinitionId.python)`` --
+    which is the version Pyodide pins, so the browser build needs the oldest
+    spelling. Same problem as add_polyline in debug_draw_imgui, and the same
+    fix: ask the binding what it has rather than assume.
     """
+    lookup = getattr(TextEditor, "lookup_language", None)
+    if lookup is not None and hasattr(editor, "set_language"):
+        found = lookup("Python")
+        if found is not None:
+            editor.set_language(found)
+            return
     language = getattr(TextEditor, "Language", None)
-    if language is not None and hasattr(editor, "set_language"):
+    if (
+        language is not None
+        and hasattr(language, "python")
+        and hasattr(editor, "set_language")
+    ):
         # Language.python is a static factory here, not an enum member -- and
         # the older API's LanguageDefinitionId.python is the other way round.
         python = language.python
