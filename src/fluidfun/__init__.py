@@ -62,7 +62,11 @@ from .jointdef import (
 )
 from .lifetime import DestroyedError
 from .fluid import (
+    MAX_EMITTERS,
     MAX_LIQUIDS,
+    Emitter,
+    EmitterDef,
+    Region,
     PARTICLE_FIELDS,
     Fluid,
     FluidDef,
@@ -174,7 +178,11 @@ __all__ = [
     "DestroyedError",
     "InvalidInputError",
     # liquids (fluidfun)
+    "MAX_EMITTERS",
     "MAX_LIQUIDS",
+    "Emitter",
+    "EmitterDef",
+    "Region",
     "PARTICLE_FIELDS",
     "Fluid",
     "FluidDef",
