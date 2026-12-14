@@ -57,6 +57,8 @@ _ARGUMENTS: dict[str, dict[str, Optional[str]]] = {
     "b2RevoluteJoint_SetLimits": _LIMITS,
     "b2Shape_ApplyWind": {"wind": "wind", "drag": "drag", "lift": "lift"},
     "b2WheelJoint_SetLimits": _LIMITS,
+    # fluidfun: liquid.set_cohesion_between(other, cohesion).
+    "b2Liquid_SetCohesionBetween": {"liquidB": "other", "cohesion": "cohesion"},
     "b2World_SetContactTuning": {
         "hertz": "contact_hertz",
         "dampingRatio": "contact_damping_ratio",
@@ -77,6 +79,8 @@ _NO_TABLE = {"gravity": "gravity"}
 #: A field of the definition passed. Where a condition names several, it is
 #: testing the last by way of the first: ``def->isLoop ? def->pointCount ...``.
 _DEFINITION_FIELD = re.compile(r"def->([\w.]+)")
+#: fluidfun's pointer to a liquid definition's tuning, in its checks.
+_TUNING_POINTER = re.compile(r"(?<![\w>.])t->")
 #: A parameter, maybe a field of one, skipping the name of the check around it.
 _PARAMETER = re.compile(r"(?<![\w>.])(?!b2)([a-z]\w*)(?:\.(\w+))?")
 _SETTER = re.compile(r"_Set(\w+)$")
@@ -89,6 +93,9 @@ def describe(function: str, condition: str, args: tuple[Any, ...]) -> _Found:
     Either is None if it cannot be told. ``function`` is the function called,
     ``condition`` the check that failed, and ``args`` what the call was passed.
     """
+    # fluidfun checks a liquid's tuning through a pointer to it, t->stiffness
+    # for def->tuning.stiffness.
+    condition = _TUNING_POINTER.sub("def->tuning.", condition)
     fields = _DEFINITION_FIELD.findall(condition)
     if fields:
         for each in args:

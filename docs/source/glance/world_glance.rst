@@ -84,6 +84,14 @@ Joint Creation
 * ``world.add_mover_joint(body_a, body_b, ...)`` - Drive a character body at a commanded velocity
 * ``world.add_pogo_joint(body_a, body_b, ...)`` - Hold a character up on a spring
 
+Liquids
+^^^^^^^
+
+* ``world.create_fluid(fluid_def=None, ...)`` - Give the world its fluid, which holds its liquids; ``FluidDef`` fields as keywords. A world has at most one
+* ``world.fluid`` - The world's ``Fluid``, or None
+
+See :doc:`/api/fluid` for the fluid and its liquids.
+
 Spatial Queries
 ^^^^^^^^^^^^^^^
 

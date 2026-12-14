@@ -61,6 +61,16 @@ from .jointdef import (
     MouseJointDef,
 )
 from .lifetime import DestroyedError
+from .fluid import (
+    MAX_LIQUIDS,
+    PARTICLE_FIELDS,
+    Fluid,
+    FluidDef,
+    FluidParticles,
+    FluidProfile,
+    Liquid,
+    LiquidDef,
+)
 from .records import MOVE_RECORD, MoveFlags
 from ._checked import InvalidInputError
 from ._version import find_version as _find_version
@@ -163,4 +173,13 @@ __all__ = [
     # errors
     "DestroyedError",
     "InvalidInputError",
+    # liquids (fluidfun)
+    "MAX_LIQUIDS",
+    "PARTICLE_FIELDS",
+    "Fluid",
+    "FluidDef",
+    "FluidParticles",
+    "FluidProfile",
+    "Liquid",
+    "LiquidDef",
 ]
