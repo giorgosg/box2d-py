@@ -138,7 +138,7 @@ def functions_with_input_checks():
     )
     names = set()
     for path in BOX2D_SOURCE.glob("*.c"):
-        text = path.read_text()
+        text = path.read_text(encoding="utf-8")
         for match in signature.finditer(text):
             if "B2_CHECK_INPUT" in braced_body(text, match.end()):
                 names.add(match.group(1))
@@ -191,7 +191,7 @@ B2_IS_VALID_POLYGON = """
 @pytest.mark.skipif(not BOX2D_SOURCE.is_dir(), reason="needs the Box2D source tree")
 def test_polygon_validity_still_matches_box2d():
     """Fails when a Box2D update changes the polygon check is_valid copies."""
-    text = (BOX2D_SOURCE / "shape.c").read_text()
+    text = (BOX2D_SOURCE / "shape.c").read_text(encoding="utf-8")
     match = re.search(r"static bool b2IsValidPolygon\([^)]*\)\s*\{", text)
     assert match, "b2IsValidPolygon is gone from shape.c"
     body = braced_body(text, match.end())

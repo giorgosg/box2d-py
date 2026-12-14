@@ -52,6 +52,7 @@ Surface
 * ``shape.rolling_resistance`` - Get/set the rolling resistance, usually 0 to 1
 * ``shape.tangent_speed`` - Get/set the speed the surface moves along itself, for conveyor belts (m/s)
 * ``shape.user_material`` - Get/set the material id passed to the world's mixers; takes an id, or a ``SurfaceMaterial``, whose id alone is taken
+* ``shape.liquid_adhesion`` - Get/set how hard the shape pulls on liquid, a factor on each liquid's ``adhesion`` (default 1 on static and kinematic bodies, 0 on dynamic ones)
 * ``shape.surface_material`` - Get/set all of the above at once, and the debug colour, as a ``SurfaceMaterial``; reading gives a copy
 
 Mass

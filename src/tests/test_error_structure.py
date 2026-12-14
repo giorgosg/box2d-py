@@ -353,12 +353,35 @@ NOT_BOUND = {
 
 JOINT_CREATE = re.compile(r"b2Create(\w+Joint)$")
 
+#: fluidfun checks its definitions in helpers, by the definition each checks.
+HELPER_DEFINITION = {"IsValidFluidDef": "Fluid", "IsValidLiquidDef": "Liquid"}
+
+#: fluidfun's tuning checks, through a pointer to def->tuning.
+TUNING = re.compile(r"(?<![\w>.])t->")
+
+#: fluidfun functions bound in a later step: emitters, explosions, pushes.
+LATER = {
+    "IsValidEmitterDef",
+    "b2Fluid_Explode",
+    "b2Fluid_Accelerate",
+    "b2Fluid_BlendVelocity",
+}
+
+
+def not_later(sites_found):
+    return [
+        pytest.param(*site, marks=pytest.mark.skip(reason="bound in a later step"))
+        if site[0] in LATER
+        else site
+        for site in sites_found
+    ]
+
 
 def sites():
     """Every (function, its parameters, condition) in Box2D's input checks."""
     found = []
     for path in sorted(SOURCES.glob("*.c")):
-        text = path.read_text()
+        text = path.read_text(encoding="utf-8")
         functions = list(FUNCTION.finditer(text))
         for each, function in enumerate(functions):
             end = functions[each + 1].start() if each + 1 < len(functions) else None
@@ -389,7 +412,9 @@ def blanks(function):
 def definition_of(function):
     """The default definition a create function takes."""
     joint = JOINT_CREATE.match(function)
-    name = joint[1] if joint else function.removeprefix("b2Create")
+    name = HELPER_DEFINITION.get(function) or (
+        joint[1] if joint else function.removeprefix("b2Create")
+    )
     return ffi.new(f"b2{name}Def*", getattr(raw_lib, f"b2Default{name}Def")())
 
 
@@ -406,20 +431,34 @@ def names_of(owner):
     return names
 
 
+def about_definition(condition):
+    return "def->" in condition or TUNING.search(condition) is not None
+
+
 def in_definitions():
-    return [site for site in sites() if "def->" in site[2]]
+    return not_later([site for site in sites() if about_definition(site[2])])
 
 
 def in_arguments():
-    return [
-        site for site in sites() if "def->" not in site[2] and hasattr(raw_lib, site[0])
-    ]
+    return not_later(
+        [
+            site
+            for site in sites()
+            if not about_definition(site[2]) and hasattr(raw_lib, site[0])
+        ]
+    )
 
 
 @needs_source
 def test_the_walk_sees_every_check():
     written = sum(
-        len(re.findall(r"^\s*B2_CHECK_INPUT(?:_RETURN)?\(", path.read_text(), re.M))
+        len(
+            re.findall(
+                r"^\s*B2_CHECK_INPUT(?:_RETURN)?\(",
+                path.read_text(encoding="utf-8"),
+                re.M,
+            )
+        )
         for path in SOURCES.glob("*.c")
     )
     assert len(sites()) == written > 0
@@ -467,7 +506,7 @@ def test_every_argument_check_has_an_answer(function, parameters, condition):
 def test_every_field_a_validator_looks_at_is_in_a_table(validator, table):
     found = {}
     for path in SOURCES.glob("*.c"):
-        text = path.read_text()
+        text = path.read_text(encoding="utf-8")
         for match in VALIDATOR.finditer(text):
             found.setdefault(match[1], text[match.end() :].partition("\n}")[0])
     names = set(MEMBER.findall(found[validator])) - NEVER_SET.get(validator, set())

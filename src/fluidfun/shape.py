@@ -107,6 +107,17 @@ class Shape(FixedAttributes):
         """,
     )
 
+    liquid_adhesion: B2Accessor[float, float] = b2_float(
+        lib.b2Shape_GetLiquidAdhesion,
+        lib.b2Shape_SetLiquidAdhesion,
+        doc="""Get or set how hard this shape pulls on liquid, as a factor on
+        each liquid's :attr:`~fluidfun.fluid.LiquidDef.adhesion` (fluidfun).
+
+        Defaults to 1 on static and kinematic bodies and 0 on bodies moved by
+        forces. Zero or above.
+        """,
+    )
+
     is_sensor: B2Accessor[bool, bool] = b2_bool(
         lib.b2Shape_IsSensor,
         doc="Whether this shape is a sensor, detecting overlap without colliding.",

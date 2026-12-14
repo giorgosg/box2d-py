@@ -76,7 +76,8 @@ from .shape import (
 )
 from .lifetime import IdRef, _IdTable, raw_id, is_live, new_liveness
 from ._fixed_attributes import FixedAttributes
-from dataclasses import dataclass
+from .fluid import Fluid, FluidDef
+from dataclasses import dataclass, replace as _replace
 from typing import (
     Any,
     Callable,
@@ -479,6 +480,9 @@ class World(FixedAttributes):
         self._shapes = _IdTable("shape")
         self._joints = _IdTable("joint")
 
+        # The world's one fluid, once create_fluid has made it.
+        self._fluid: Optional[Fluid] = None
+
         # Callbacks, with the cffi trampolines that must outlive them.
         self._custom_filter = self._custom_filter_trampoline = None
         self._pre_solve = self._pre_solve_trampoline = None
@@ -835,6 +839,51 @@ class World(FixedAttributes):
     ) -> "PogoJoint":
         """Hold a character up on a spring. See :class:`.PogoJointDef`."""
         return self.add_joint(PogoJointDef(body_a, body_b, **kwargs))
+
+    def create_fluid(
+        self, fluid_def: Optional[FluidDef] = None, **fields: Any
+    ) -> Fluid:
+        """Give this world its fluid, which holds all of its liquids.
+
+        A world has at most one fluid, and :meth:`step` steps it with the
+        bodies. It starts with no liquids: see :meth:`.Fluid.create_liquid`.
+
+        Args:
+            fluid_def: Its settings; fluidfun's defaults when not given.
+            **fields: :class:`.FluidDef` fields, set over ``fluid_def``.
+
+        Raises:
+            ValueError: If the world already has a fluid.
+            InvalidInputError: If a setting is out of range.
+            RuntimeError: If called from a world callback during a step.
+
+        Example:
+            >>> world = World()
+            >>> fluid = world.create_fluid(particle_spacing=0.1)
+            >>> world.fluid is fluid
+            True
+        """
+        if fluid_def is None:
+            fluid_def = FluidDef()
+        if fields:
+            fluid_def = _replace(fluid_def, **fields)
+        self._refuse_while_locked("fluid", "create")
+        if self.fluid is not None:
+            raise ValueError("this world already has a fluid; a world has at most one")
+        c_def = ffi.new("b2FluidDef*", fluid_def.b2FluidDef)
+        fluid_id = lib.b2CreateFluid(self._world_id, c_def)
+        if fluid_id.index1 == 0:  # b2_nullFluidId
+            raise ValueError("this world already has a fluid; a world has at most one")
+        self._fluid = Fluid(self, fluid_id)
+        return self._fluid
+
+    @property
+    def fluid(self) -> Optional[Fluid]:
+        """The world's fluid, or None if it has none. See :meth:`create_fluid`."""
+        _ = self._world_id  # raises once the world is gone
+        if self._fluid is not None and not self._fluid.is_valid:
+            self._fluid = None
+        return self._fluid
 
     def __setattr__(self, name: str, value: object) -> None:
         # A plain class attribute, so FixedAttributes would let an assignment
