@@ -69,8 +69,8 @@ MAX_LIQUIDS: int = 16
 #: for the same reason.
 MAX_EMITTERS: int = 32
 
-#: What the region calls take: a box, a shape where it is now, or a shape
-#: proxy in world coordinates.
+#: A box, a shape wherever it is now, or a shape proxy in world coordinates;
+#: the place the region calls act on.
 Region = Union[AABB, Shape, ShapeProxy]
 
 #: Every particle a region holds, for ``max_count``.
