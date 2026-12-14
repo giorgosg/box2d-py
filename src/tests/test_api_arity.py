@@ -30,7 +30,7 @@ def declared_arities():
         path = include / header
         if not path.exists():
             continue
-        text = path.read_text()
+        text = path.read_text(encoding="utf-8")
         for match in re.finditer(
             r"B2_API\s+[A-Za-z0-9_ *]+?\s+(b2[A-Za-z0-9_]+)\s*\(([^;]*?)\)\s*;",
             text,

@@ -104,7 +104,9 @@ def test_every_c_field_has_a_python_one():
 
 
 def test_max_liquids_is_the_headers():
-    found = re.search(r"#define B2_MAX_LIQUIDS (\d+)", HEADER.read_text())
+    found = re.search(
+        r"#define B2_MAX_LIQUIDS (\d+)", HEADER.read_text(encoding="utf-8")
+    )
     assert found and int(found[1]) == MAX_LIQUIDS
 
 

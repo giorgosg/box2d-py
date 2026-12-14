@@ -64,7 +64,7 @@ class Profile:
     #: The fluid's step, part of ``step``. Its substeps run inside the
     #: solver's but are left out of ``solve``. Zero without a fluid.
     fluid: float = 0.0
-    #: Before the substeps: spawns, emitters, gathering shapes near liquid.
+    #: Spawns, emitters and gathering shapes near liquid, before the substeps.
     fluid_prepare: float = 0.0
     #: Sorting particles into the grid, every substep.
     fluid_sort: float = 0.0

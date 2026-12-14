@@ -13,8 +13,9 @@ import pytest
 ROOT = pathlib.Path(__file__).parents[2]
 TOOLS = ROOT / "src" / "tools"
 
-if not (ROOT / ".git").exists():
-    pytest.skip("needs a git checkout", allow_module_level=True)
+if not (ROOT / ".git").exists() or sys.platform == "emscripten":
+    # Pyodide cannot start processes, so cannot ask git.
+    pytest.skip("needs a git checkout and git", allow_module_level=True)
 
 sys.path.insert(0, str(TOOLS))
 import fluidfun_rename  # noqa: E402

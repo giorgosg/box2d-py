@@ -381,7 +381,7 @@ def sites():
     """Every (function, its parameters, condition) in Box2D's input checks."""
     found = []
     for path in sorted(SOURCES.glob("*.c")):
-        text = path.read_text()
+        text = path.read_text(encoding="utf-8")
         functions = list(FUNCTION.finditer(text))
         for each, function in enumerate(functions):
             end = functions[each + 1].start() if each + 1 < len(functions) else None
@@ -452,7 +452,13 @@ def in_arguments():
 @needs_source
 def test_the_walk_sees_every_check():
     written = sum(
-        len(re.findall(r"^\s*B2_CHECK_INPUT(?:_RETURN)?\(", path.read_text(), re.M))
+        len(
+            re.findall(
+                r"^\s*B2_CHECK_INPUT(?:_RETURN)?\(",
+                path.read_text(encoding="utf-8"),
+                re.M,
+            )
+        )
         for path in SOURCES.glob("*.c")
     )
     assert len(sites()) == written > 0
@@ -500,7 +506,7 @@ def test_every_argument_check_has_an_answer(function, parameters, condition):
 def test_every_field_a_validator_looks_at_is_in_a_table(validator, table):
     found = {}
     for path in SOURCES.glob("*.c"):
-        text = path.read_text()
+        text = path.read_text(encoding="utf-8")
         for match in VALIDATOR.finditer(text):
             found.setdefault(match[1], text[match.end() :].partition("\n}")[0])
     names = set(MEMBER.findall(found[validator])) - NEVER_SET.get(validator, set())
