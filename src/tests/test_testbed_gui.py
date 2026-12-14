@@ -95,3 +95,31 @@ def test_every_debug_draw_flag_renders():
                 setattr(state.show_dd, key, True)
 
     assert run_frames(40, enable_everything) >= 40
+
+
+@needs_display
+def test_the_liquid_scenes_render_with_opengl():
+    """The particles' point-sprite shader compiles and draws, in every scene."""
+    from fluidfun_testbed import tb_liquids  # noqa: F401  (registers them)
+    from fluidfun_testbed.base_test import BaseTest
+    from fluidfun_testbed.testbed_state import state
+
+    scenes = list(BaseTest.get_all_tests()["Liquids"].values())
+    drawn = []
+
+    def switch(app, frame):
+        if frame == 1:
+            particles = app.debug_draw.particles
+            original = particles.set_particles
+
+            def record(positions, radii, colors):
+                drawn.append(len(radii))
+                original(positions, radii, colors)
+
+            particles.set_particles = record
+        if frame % 10 == 0 and frame // 10 <= len(scenes):
+            state.current_test_cls = scenes[frame // 10 - 1]
+            app.simulation.init_test()
+
+    assert run_frames(10 * (len(scenes) + 1), switch) > 0
+    assert drawn and max(drawn) > 100

@@ -13,6 +13,7 @@ from . import (  # noqa: F401
     tb_bodies,
     tb_continuous,
     tb_clock,
+    tb_liquids,
 )
 from fluidfun import World
 from .base_test import BaseTest
@@ -33,6 +34,7 @@ class TestbedSimulation:
         self._applied_settings = None
         self.threads = state.threads
         self.debug_draw = debug_draw
+        self._particles = None
 
         # The user's own scenarios, so they are in the Tests panel from the
         # start rather than only after the editor has been opened. Loaded after
@@ -250,11 +252,32 @@ class TestbedSimulation:
         state.perf.awake = self.world.awake_body_count
         state.step_count += 1
 
+    #: The particle arrays the liquid is drawn from: no more than it needs.
+    LIQUID_FIELDS = ("positions", "sizes", "liquids")
+
     def draw(self):
         self.debug_draw.start_frame()
         self.world.draw(self.debug_draw)
+        self.draw_liquid()
         self.run_hook("debug_draw", self.debug_draw)
         self.debug_draw.end_frame()
+
+    def draw_liquid(self):
+        """Draw the world's liquid, if it has any and the menu says to.
+
+        The readout's arrays are kept from frame to frame, so drawing a
+        steady pool allocates nothing.
+        """
+        fluid = self.world.fluid
+        # A renderer that cannot draw particles, such as a test's, skips them.
+        draw = getattr(self.debug_draw, "draw_particles", None)
+        if fluid is None or draw is None or not state.draw_liquid:
+            return
+        self._particles = fluid.read_particles(
+            out=self._particles, fields=self.LIQUID_FIELDS
+        )
+        if self._particles.count:
+            draw(self._particles)
 
 
 def _half_built(test):

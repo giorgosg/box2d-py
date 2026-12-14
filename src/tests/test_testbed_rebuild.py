@@ -24,6 +24,7 @@ from fluidfun_testbed import (  # noqa: F401  (registers the scenarios)
     tb_continuous,
     tb_events,
     tb_joints,
+    tb_liquids,
     tb_shapes,
     tb_stacking,
 )
@@ -74,6 +75,29 @@ def motion(world):
     return rows
 
 
+def liquid(world):
+    """Every particle array, as bytes, so the comparison is bit for bit; None
+    without a fluid."""
+    if world.fluid is None:
+        return None
+    particles = world.fluid.read_particles()
+    return {
+        name: bytes(getattr(particles, name))
+        for name in ("positions", "velocities_x", "velocities_y", "sizes", "ids")
+    }
+
+
+def comparable_hash(world):
+    """The world's state hash, where it says only what the scene is.
+
+    fluidfun mixes each liquid's id generation into the hash, and that keeps
+    counting in a world slot from one world to the next, so a scene rebuilt in
+    a new world hashes differently however exactly it runs. With a fluid the
+    particles are compared instead, by liquid().
+    """
+    return None if world.fluid is not None else world.state_hash
+
+
 @pytest.mark.parametrize("category, name", every_scenario())
 def test_a_reset_scene_runs_again_exactly_as_it_first_did(world, category, name):
     """Compared bit for bit after running: a solve order that differs shows up
@@ -83,7 +107,8 @@ def test_a_reset_scene_runs_again_exactly_as_it_first_did(world, category, name)
     test = scenario(world, category, name)
     run(test, SECONDS)
     first_run = motion(world)
-    first_hash = world.state_hash
+    first_liquid = liquid(world)
+    first_hash = comparable_hash(world)
 
     random.seed(SEED)
     press(test, "reset")
@@ -93,7 +118,8 @@ def test_a_reset_scene_runs_again_exactly_as_it_first_did(world, category, name)
     run(test, SECONDS)
 
     assert motion(test.world) == first_run
-    assert test.world.state_hash == first_hash
+    assert liquid(test.world) == first_liquid
+    assert comparable_hash(test.world) == first_hash
 
 
 def test_compound_count_builds_the_scene_a_fresh_world_would(world, fresh_world):
