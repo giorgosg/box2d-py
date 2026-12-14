@@ -12,7 +12,7 @@ import math
 
 import pytest
 
-from box2d import (
+from fluidfun import (
     DistanceJointDef,
     PrismaticJointDef,
     RevoluteJointDef,
@@ -21,7 +21,7 @@ from box2d import (
     Vec2,
     World,
 )
-from box2d.material import SurfaceMaterial
+from fluidfun.material import SurfaceMaterial
 
 
 @pytest.fixture

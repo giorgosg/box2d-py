@@ -56,7 +56,7 @@ def declared_arities():
 
 def bulk_arities():
     """The same for the binding's own C, which declares no B2_API."""
-    text = (PROJECT_ROOT / "src" / "box2d" / "_bulk.h").read_text()
+    text = (PROJECT_ROOT / "src" / "fluidfun" / "_bulk.h").read_text()
     return {
         name: len(params.split(","))
         for name, params in re.findall(r"^\w+ (b2py_\w+)\(([^;]*?)\)\s*;", text, re.M)
@@ -72,7 +72,7 @@ def accessor_declarations():
     and whatever extra_set_args says -- so their arities are implied and can be
     checked the same way.
     """
-    package = PROJECT_ROOT / "src" / "box2d"
+    package = PROJECT_ROOT / "src" / "fluidfun"
     factories = {"b2_float", "b2_bool", "b2_int", "b2_vector", "B2Accessor"}
     for path in sorted(package.rglob("*.py")):
         tree = ast.parse(path.read_text())
@@ -101,7 +101,7 @@ def accessor_declarations():
 
 def call_sites():
     """Every lib.b2*(...) call in the binding, as (file, line, name, argcount)."""
-    package = PROJECT_ROOT / "src" / "box2d"
+    package = PROJECT_ROOT / "src" / "fluidfun"
     for path in sorted(package.rglob("*.py")):
         tree = ast.parse(path.read_text())
         for node in ast.walk(tree):
@@ -159,7 +159,7 @@ def test_every_accessor_matches_its_declared_arity():
 
 def test_no_call_site_targets_a_missing_function():
     """A renamed or removed function must not survive as a dead call."""
-    from box2d._box2d import lib
+    from fluidfun._box2d import lib
 
     referenced = list(call_sites()) + list(accessor_declarations())
     missing = [

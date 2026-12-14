@@ -8,8 +8,8 @@ user_data hop to reach its extras.
 
 import pytest
 
-import box2d
-from box2d import (
+import fluidfun
+from fluidfun import (
     Body,
     Box,
     Capsule,
@@ -205,9 +205,9 @@ def test_classes_with_covers_bodies_chains_and_joints():
 
     assert set(classes_with(Extras, Body)) == {Body}
     assert set(classes_with(Extras, Chain)) == {Chain}
-    joints = classes_with(Extras, box2d.Joint)
+    joints = classes_with(Extras, fluidfun.Joint)
     assert RevoluteJoint in joints and MouseJoint in joints
-    assert box2d.Joint not in joints
+    assert fluidfun.Joint not in joints
 
 
 def test_classes_with_refuses_what_a_world_never_makes():

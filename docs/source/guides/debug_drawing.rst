@@ -11,16 +11,16 @@ what is drawn.
 Writing a renderer
 ------------------
 
-A renderer is a subclass of :class:`~box2d.debug_draw.DebugDraw` that
+A renderer is a subclass of :class:`~fluidfun.debug_draw.DebugDraw` that
 overrides the methods it can draw. Every method does nothing unless
 overridden, so a renderer can start with only the shapes.
-:meth:`~box2d.world.World.draw` then calls those methods for everything the
+:meth:`~fluidfun.world.World.draw` then calls those methods for everything the
 renderer's flags ask for. Call it between steps: during a step, Box2D draws
 nothing.
 
 Coordinates are in metres, in world space, and turning them into screen
 pixels is the renderer's job. Polygons and solid circles come with a
-:class:`~box2d.math.Transform` and their points relative to it, so applying
+:class:`~fluidfun.math.Transform` and their points relative to it, so applying
 the transform to a point gives its world position; the other calls give world
 positions directly.
 
@@ -28,7 +28,7 @@ This renderer only records what it is asked to draw:
 
 .. code-block:: python
 
-    from box2d import DebugDraw, World
+    from fluidfun import DebugDraw, World
 
 
     class Recorder(DebugDraw):
@@ -78,23 +78,23 @@ methods is printed rather than raised, after which drawing carries on.
 What Box2D calls for what
 -------------------------
 
-======================================================  ===================================================
-Method                                                  What Box2D draws with it
-======================================================  ===================================================
-:meth:`~box2d.debug_draw.DebugDraw.draw_solid_polygon`  polygons and boxes, with their rounding ``radius``
-:meth:`~box2d.debug_draw.DebugDraw.draw_solid_circle`   circles
-:meth:`~box2d.debug_draw.DebugDraw.draw_solid_capsule`  capsules; there is no capsule outline
-:meth:`~box2d.debug_draw.DebugDraw.draw_segment`        segments and chain segments, and lines for joints,
-                                                        contact normals and forces, and chain normals
-:meth:`~box2d.debug_draw.DebugDraw.draw_point`          the end of each chain segment, contact points, and
-                                                        joint anchors
-:meth:`~box2d.debug_draw.DebugDraw.draw_polygon`        the frames of weld joints
-:meth:`~box2d.debug_draw.DebugDraw.draw_circle`         revolute joints
-:meth:`~box2d.debug_draw.DebugDraw.draw_bounds`         bounding boxes and islands
-:meth:`~box2d.debug_draw.DebugDraw.draw_transform`      the frame at each dynamic body's centre of mass
-:meth:`~box2d.debug_draw.DebugDraw.draw_string`         body names, masses, contact separations and forces,
-                                                        contact feature ids, and some joint values
-======================================================  ===================================================
+=========================================================  ===================================================
+Method                                                     What Box2D draws with it
+=========================================================  ===================================================
+:meth:`~fluidfun.debug_draw.DebugDraw.draw_solid_polygon`  polygons and boxes, with their rounding ``radius``
+:meth:`~fluidfun.debug_draw.DebugDraw.draw_solid_circle`   circles
+:meth:`~fluidfun.debug_draw.DebugDraw.draw_solid_capsule`  capsules; there is no capsule outline
+:meth:`~fluidfun.debug_draw.DebugDraw.draw_segment`        segments and chain segments, and lines for joints,
+                                                           contact normals and forces, and chain normals
+:meth:`~fluidfun.debug_draw.DebugDraw.draw_point`          the end of each chain segment, contact points, and
+                                                           joint anchors
+:meth:`~fluidfun.debug_draw.DebugDraw.draw_polygon`        the frames of weld joints
+:meth:`~fluidfun.debug_draw.DebugDraw.draw_circle`         revolute joints
+:meth:`~fluidfun.debug_draw.DebugDraw.draw_bounds`         bounding boxes and islands
+:meth:`~fluidfun.debug_draw.DebugDraw.draw_transform`      the frame at each dynamic body's centre of mass
+:meth:`~fluidfun.debug_draw.DebugDraw.draw_string`         body names, masses, contact separations and forces,
+                                                           contact feature ids, and some joint values
+=========================================================  ===================================================
 
 A point's ``size`` is Box2D's suggestion, between 4 and 10, which its own
 samples draw in pixels whatever the zoom.
@@ -103,8 +103,8 @@ Choosing what is drawn
 ----------------------
 
 Each kind of thing has a flag on the renderer. Only
-:attr:`~box2d.debug_draw.DebugDraw.draw_shapes` is on by default; the others,
-documented with :class:`~box2d.debug_draw.DebugDraw`, include
+:attr:`~fluidfun.debug_draw.DebugDraw.draw_shapes` is on by default; the others,
+documented with :class:`~fluidfun.debug_draw.DebugDraw`, include
 ``draw_joints``, ``draw_aabbs``, ``draw_contacts``, ``draw_contact_normals``,
 ``draw_contact_impulses``, ``draw_mass``, ``draw_body_names`` and
 ``draw_islands``. Here the shapes are turned off and ``draw_mass`` on, which
@@ -125,14 +125,14 @@ mass:
 The bounding boxes ``draw_aabbs`` shows are the slightly enlarged ones Box2D
 keeps for each shape, not the shape's exact extent.
 
-:attr:`~box2d.debug_draw.DebugDraw.drawing_bounds` limits drawing to a region
+:attr:`~fluidfun.debug_draw.DebugDraw.drawing_bounds` limits drawing to a region
 of the world. Box2D finds the shapes in it with its own tree, so setting it to
 the visible area skips everything off screen before any method is called. It
 starts as the whole world.
 
 .. code-block:: python
 
-    >>> from box2d import AABB
+    >>> from fluidfun import AABB
     >>> recorder = Recorder()
     >>> recorder.drawing_bounds = AABB(lower=(2, 1), upper=(4, 3))
     >>> world.draw(recorder)
@@ -142,7 +142,7 @@ starts as the whole world.
 Colours
 -------
 
-Each method gets a :class:`~box2d.debug_draw.Color`, with 0-255 ``r``, ``g``,
+Each method gets a :class:`~fluidfun.debug_draw.Color`, with 0-255 ``r``, ``g``,
 ``b`` and ``a`` components; ``as_float`` gives them from 0 to 1. Box2D's
 colours are always opaque. It colours a shape by the state of its body:
 static shapes pale green, kinematic royal blue, awake dynamic pink, sleeping

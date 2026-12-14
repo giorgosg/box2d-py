@@ -15,7 +15,7 @@ import gc
 
 import pytest
 
-from box2d import World, Vec2
+from fluidfun import World, Vec2
 
 
 @pytest.fixture

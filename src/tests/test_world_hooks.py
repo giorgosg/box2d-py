@@ -9,7 +9,7 @@ import gc
 
 import pytest
 
-from box2d import (
+from fluidfun import (
     Body,
     Chain,
     ChainSegment,
@@ -429,7 +429,7 @@ def test_a_chain_whose_report_raises_still_reports_every_segment(world):
 
 
 def test_objects_made_directly_are_reported_neither_made_nor_destroyed(world):
-    from box2d.dataclasses import BodyDef
+    from fluidfun.dataclasses import BodyDef
 
     body = Body(world, BodyDef())
     circle = Circle.create(body, 1.0)

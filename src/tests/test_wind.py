@@ -8,7 +8,7 @@ can see, so a broadside plank catches more than an edge-on one.
 
 import pytest
 
-from box2d import Vec2, World
+from fluidfun import Vec2, World
 
 
 @pytest.fixture

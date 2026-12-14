@@ -57,8 +57,8 @@ pyodide build
 A minute or two from cold, and it leaves both in `dist/`:
 
 ```
-dist/box2d_python-<version>-cp313-cp313-pyemscripten_2025_0_wasm32.whl   ~320 KiB
-dist/box2d_testbed-<version>-py3-none-any.whl                            ~145 KiB
+dist/fluidfun_python-<version>-cp313-cp313-pyemscripten_2025_0_wasm32.whl   ~320 KiB
+dist/fluidfun_testbed-<version>-py3-none-any.whl                            ~145 KiB
 ```
 
 The build prints a different, longer name at the end
@@ -117,7 +117,7 @@ Bumping Pyodide means bumping all four together.
 ## Differences from the native testbed
 
 - **One thread.** Box2D is built without threads here, so the panel shows
-  "Threads: 1 (this build has no threads)" and `box2d.HAS_THREADS` is false.
+  "Threads: 1 (this build has no threads)" and `fluidfun.HAS_THREADS` is false.
   The testbed defaults to one thread when there are none, which
   `wasm_testbed_check.py` asserts.
 - **The imgui renderer, not OpenGL.** There is no PyOpenGL in the browser, so

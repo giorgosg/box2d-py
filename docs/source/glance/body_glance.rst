@@ -227,7 +227,7 @@ Making bodies both ways, then pushing one:
 
 .. code-block:: python
 
-    from box2d import World
+    from fluidfun import World
 
     world = World(gravity=(0, -10))
     ground = world.new_body().static().box(40, 1).build()

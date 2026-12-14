@@ -12,7 +12,7 @@ import math
 
 import pytest
 
-from box2d import (
+from fluidfun import (
     World,
     Vec2,
     DistanceJointDef,
@@ -24,7 +24,7 @@ from box2d import (
     WeldJointDef,
     WheelJointDef,
 )
-from box2d.joint import (
+from fluidfun.joint import (
     DistanceJoint,
     MotorJoint,
     MouseJoint,
@@ -258,7 +258,7 @@ def test_filter_joint_still_collides_with_everything_else(world):
 
 
 def test_filter_joint_via_add_joint(world):
-    from box2d import FilterJoint, FilterJointDef
+    from fluidfun import FilterJoint, FilterJointDef
 
     a = world.add_body(body_type="dynamic", position=(0, 0))
     b = world.add_body(body_type="dynamic", position=(1, 0))
@@ -341,8 +341,8 @@ def test_joint_def_covers_box2d_s_own(name):
     """
     from dataclasses import fields
 
-    import box2d.jointdef as jointdef
-    from box2d._box2d import ffi
+    import fluidfun.jointdef as jointdef
+    from fluidfun._box2d import ffi
 
     definition = getattr(jointdef, name)
     base_fields = {
@@ -372,7 +372,7 @@ def test_revolute_spring_reaches_the_joint():
     """Set at creation, not just accepted."""
     import math
 
-    from box2d import RevoluteJointDef, World
+    from fluidfun import RevoluteJointDef, World
 
     world = World()
     ground = world.add_body(position=(0, 0))
@@ -400,7 +400,7 @@ def test_revolute_spring_reaches_the_joint():
 
 def test_revolute_spring_pulls_towards_its_target():
     """The reason the field matters: it holds a limb up against gravity."""
-    from box2d import RevoluteJointDef, World
+    from fluidfun import RevoluteJointDef, World
 
     def lowest_point(enable_spring):
         """The deepest the arm ever dips.
@@ -460,7 +460,7 @@ _CREATION_ONLY = {
 def _joint_definitions():
     from dataclasses import is_dataclass
 
-    import box2d.jointdef as jointdef
+    import fluidfun.jointdef as jointdef
 
     return [
         value
@@ -483,7 +483,7 @@ def test_a_joint_is_changed_by_the_names_it_was_made_with(definition):
     import inspect
     from dataclasses import fields
 
-    from box2d.jointdef import JointDef
+    from fluidfun.jointdef import JointDef
 
     common = {field.name for field in fields(JointDef)}
     joint_class = definition.joint_class
@@ -586,7 +586,7 @@ def test_a_distance_limit_past_the_cap_is_lowered_to_it(world, bodies):
 
 
 def test_an_infinite_distance_limit_is_still_refused(world, bodies):
-    from box2d import InvalidInputError
+    from fluidfun import InvalidInputError
 
     joint = world.add_joint(DistanceJointDef(*bodies))
     with pytest.raises(InvalidInputError):

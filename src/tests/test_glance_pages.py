@@ -33,15 +33,15 @@ from pathlib import Path
 
 import pytest
 
-import box2d
-import box2d.body
-import box2d.joint
-import box2d.jointdef
-import box2d.material
-import box2d.shape
-import box2d.shapedef
-import box2d.world
-from box2d import (
+import fluidfun
+import fluidfun.body
+import fluidfun.joint
+import fluidfun.jointdef
+import fluidfun.material
+import fluidfun.shape
+import fluidfun.shapedef
+import fluidfun.world
+from fluidfun import (
     Body,
     BodyBuilder,
     Box,
@@ -83,8 +83,8 @@ from box2d import (
     WheelJointDef,
     World,
 )
-from box2d.shapedef import BoxDef
-from box2d.world import RayCastResult, SensorEvent, SensorEvents
+from fluidfun.shapedef import BoxDef
+from fluidfun.world import RayCastResult, SensorEvent, SensorEvents
 
 GLANCE = Path(__file__).resolve().parents[2] / "docs" / "source" / "glance"
 
@@ -138,13 +138,13 @@ PAGES = {
 
 #: The modules whose every public class has to be on one of the pages.
 MODULES = [
-    box2d.world,
-    box2d.body,
-    box2d.shape,
-    box2d.shapedef,
-    box2d.material,
-    box2d.joint,
-    box2d.jointdef,
+    fluidfun.world,
+    fluidfun.body,
+    fluidfun.shape,
+    fluidfun.shapedef,
+    fluidfun.material,
+    fluidfun.joint,
+    fluidfun.jointdef,
 ]
 
 CASES = [(page, cls) for page, classes in PAGES.items() for cls in classes]
@@ -337,7 +337,7 @@ def written_tokens(literal):
     return tokens
 
 
-_NAMES = {**vars(box2d), "math": math}
+_NAMES = {**vars(fluidfun), "math": math}
 
 
 def _defaults_match(written, actual):
@@ -570,7 +570,7 @@ def test_an_override_with_new_parameters_is_its_own_member():
 
 def test_defaults_are_compared_as_values():
     assert _defaults_match("0.6", 0.6000000238418579)
-    assert _defaults_match("(0, 0)", box2d.Vec2(0, 0))
+    assert _defaults_match("(0, 0)", fluidfun.Vec2(0, 0))
     assert not _defaults_match("1", 0.0)
     assert _defaults_match("None", None)
     assert not _defaults_match("1", True)

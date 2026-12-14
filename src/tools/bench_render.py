@@ -110,9 +110,9 @@ def summarise(samples):
 def main(argv=None):
     arguments = parse_arguments(argv)
 
-    from box2d_testbed.base_test import BaseTest
-    from box2d_testbed.testbed_state import state
-    import box2d_testbed.testbed as testbed_module
+    from fluidfun_testbed.base_test import BaseTest
+    from fluidfun_testbed.testbed_state import state
+    import fluidfun_testbed.testbed as testbed_module
 
     category, _, name = arguments.scenario.partition("/")
     registry = BaseTest.registry

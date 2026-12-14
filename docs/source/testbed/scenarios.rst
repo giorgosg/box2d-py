@@ -2,7 +2,7 @@ Writing scenarios
 =================
 
 A scenario is a class, and a scenario file is a Python module that defines
-one or more. The testbed's own, in ``box2d_testbed/tb_*.py``, are written the
+one or more. The testbed's own, in ``fluidfun_testbed/tb_*.py``, are written the
 way this page describes, and open in its editor to read or to copy from. As
 examples of the library they also keep to a few conventions of their own,
 which the project's `CONTRIBUTING.md
@@ -18,7 +18,7 @@ height chosen in its panel:
 
 .. code-block:: python
 
-    from box2d_testbed.base_test import BaseTest, UI
+    from fluidfun_testbed.base_test import BaseTest, UI
 
 
     class Drop(BaseTest, category="Bodies", name="Drop"):
@@ -125,8 +125,8 @@ camera moves.
 ``debug_draw(debug_draw)`` is called every frame after the world has been
 drawn, with the testbed's renderer, to draw in the world as well: its
 ``draw_segment``, ``draw_point``, ``draw_solid_capsule``, ``draw_string`` and
-the other methods of :class:`~box2d.debug_draw.DebugDraw`, in world
-coordinates and with a :class:`~box2d.debug_draw.Color`. What is drawn there
+the other methods of :class:`~fluidfun.debug_draw.DebugDraw`, in world
+coordinates and with a :class:`~fluidfun.debug_draw.Color`. What is drawn there
 moves with the camera.
 
 ``camera_center`` and ``camera_zoom`` frame the scenario when it opens:
@@ -153,7 +153,7 @@ does best to leave them alone.
 
 ``on_mouse_down(pos)``, ``on_mouse_drag(pos, rel)`` and
 ``on_mouse_release(pos)`` are called for the left button, with the pointer's
-position in the world as a :class:`~box2d.math.Vec2`, and for a drag how far
+position in the world as a :class:`~fluidfun.math.Vec2`, and for a drag how far
 it moved since the last frame, in pixels. ``BaseTest``'s own are what pull a
 body about with the mouse, so a scenario that overrides them and still wants
 that calls ``super()``.
@@ -167,7 +167,7 @@ quick way to check one:
 
 .. code-block:: python
 
-    >>> from box2d import World
+    >>> from fluidfun import World
     >>> world = World()
     >>> drop = Drop(world)
     >>> drop.setup()
@@ -202,12 +202,12 @@ ones, from a directory of their own:
    :widths: 20 80
 
    * - Linux
-     - ``~/.local/share/box2d-testbed/scenarios``, or under
+     - ``~/.local/share/fluidfun-testbed/scenarios``, or under
        ``$XDG_DATA_HOME`` if that is set
    * - macOS
-     - ``~/Library/Application Support/box2d-testbed/scenarios``
+     - ``~/Library/Application Support/fluidfun-testbed/scenarios``
    * - Windows
-     - ``%APPDATA%\box2d-testbed\scenarios``
+     - ``%APPDATA%\fluidfun-testbed\scenarios``
 
 The ``BOX2D_TESTBED_SCENARIOS`` environment variable points the testbed at
 another directory instead, such as one in a project of your own. The Scenario
@@ -217,7 +217,7 @@ A file's name, less the ``.py``, has to be up to 64 ASCII letters, digits and
 underscores, not starting with a digit; other files there are left alone. A
 file is run on its own rather
 than as part of a package, so it imports the testbed as any other program
-would, with ``from box2d_testbed.base_test import BaseTest, UI`` rather than a
+would, with ``from fluidfun_testbed.base_test import BaseTest, UI`` rather than a
 relative import. A file that does not load at startup is skipped, with a line
 in the terminal saying why, and the rest load as usual.
 

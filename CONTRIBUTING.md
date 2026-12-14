@@ -38,7 +38,7 @@ the clone.
 Either way, the testbed then runs from the clone:
 
 ```bash
-uv run box2d-testbed
+uv run fluidfun-testbed
 ```
 
 ## Running the tests
@@ -54,7 +54,7 @@ imgui, but the `gui` tests are the only ones that open a real window and draw
 with the OpenGL renderer, so they matter on an imgui_bundle upgrade. On a
 machine without a display,
 `xvfb-run -a uv run pytest -m gui` gives them one. The testbed's other tests
-are left out when `box2d-testbed` is not installed, which is how most of the CI
+are left out when `fluidfun-testbed` is not installed, which is how most of the CI
 matrix runs them.
 
 The sharing server in `server/` has its own suite, run by `npm test`, and the
@@ -73,7 +73,7 @@ it:
 ```bash
 BOX2D_TESTBED_SHARING=desktop \
 BOX2D_TESTBED_SERVER=http://127.0.0.1:8787 \
-uv run box2d-testbed
+uv run fluidfun-testbed
 ```
 
 ## Lint, formatting and the docs
@@ -96,7 +96,7 @@ property and attribute carries a complete annotation. CI's types job holds
 that, failing on anything pyright cannot fully type:
 
 ```bash
-uv run pyright --verifytypes box2d --ignoreexternal
+uv run pyright --verifytypes fluidfun --ignoreexternal
 ```
 
 The report names each gap. pyright is pinned in the `dev` extra, which the
@@ -116,7 +116,7 @@ The two packages are released together, at one version: `pyproject.toml`,
 `testbed/pyproject.toml`, the `testbed` extra's pin and the testbed's
 dependency on the binding all carry it, and `test_build_config.py` holds them
 together. Publishing a GitHub release runs `publish.yml`, which uploads
-`box2d-testbed` and then `box2d-python` to PyPI and attaches the Pyodide wheel
+`fluidfun-testbed` and then `fluidfun-python` to PyPI and attaches the Pyodide wheel
 to the release. A run that fails part way can be re-run: what is already up is
 skipped. A version PyPI already has cannot be replaced, so bump it first.
 
@@ -148,12 +148,12 @@ The examples are tests, so they cannot drift from the code unnoticed:
   ````markdown
   <!-- not run: opens the testbed's window -->
   ```python
-  from box2d_testbed import main
+  from fluidfun_testbed import main
   main()
   ```
   ````
 
-- The examples in the `box2d` package's docstrings run too, through
+- The examples in the `fluidfun` package's docstrings run too, through
   `src/tests/test_doctests.py`. Each has to stand on its own, importing what it
   uses, as a reader copying it would have to.
 
@@ -170,7 +170,7 @@ Some rules hold across the whole API, and a test holds each one:
   writes, a point as `[x, y]`.
 - Engine objects refuse attributes they do not define, so a misspelt property
   raises instead of quietly setting nothing (`test_fixed_attributes.py`).
-- An argument Box2D rejects raises `box2d.InvalidInputError` from the call
+- An argument Box2D rejects raises `fluidfun.InvalidInputError` from the call
   that passed it, and leaves the world as it was (`test_invalid_input.py`).
   Its `field` and `value` come from reading the check against the call:
   `test_error_structure.py` walks every check in Box2D's sources, and fails on
@@ -193,7 +193,7 @@ Some rules hold across the whole API, and a test holds each one:
 
 ### Shipped scenarios
 
-The scenarios shipped in `testbed/src/box2d_testbed/tb_*.py` double as examples of the
+The scenarios shipped in `testbed/src/fluidfun_testbed/tb_*.py` double as examples of the
 library, so they keep to these:
 
 - The docstring says what the scenario shows, what to look at and why, and any
@@ -202,11 +202,11 @@ library, so they keep to these:
   `.static()` spelt out for the ground.
 - Comments explain the physics or the reason for a number, not what the next
   line does.
-- Only the public API: nothing from `box2d._box2d` or `ffi`, and no
+- Only the public API: nothing from `fluidfun._box2d` or `ffi`, and no
   underscore attributes.
 - Controls give `min=` and `max=` by keyword, and use `UI.float` for anything
   physical.
-- Imports run standard library, then `box2d`, then the testbed.
+- Imports run standard library, then `fluidfun`, then the testbed.
 
 ### Commits
 

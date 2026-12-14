@@ -21,16 +21,16 @@ A geometric mover is a capsule whose position and velocity the program keeps
 itself. Nothing in the world knows it is there: bodies do not collide with it,
 and gravity does not reach it. Each step it moves itself, with four functions:
 
-- :meth:`~box2d.world.World.collide_mover` returns the surfaces a capsule
-  touches or overlaps, as :class:`~box2d.mover.CollisionPlane` objects, each
+- :meth:`~fluidfun.world.World.collide_mover` returns the surfaces a capsule
+  touches or overlaps, as :class:`~fluidfun.mover.CollisionPlane` objects, each
   with the shape it came from;
-- :func:`~box2d.mover.solve_planes` finds the movement closest to the one
+- :func:`~fluidfun.mover.solve_planes` finds the movement closest to the one
   asked for that satisfies every plane, and returns it as the
-  ``translation`` of a :class:`~box2d.mover.MoverResult`;
-- :meth:`~box2d.world.World.cast_mover` sweeps the capsule along a
+  ``translation`` of a :class:`~fluidfun.mover.MoverResult`;
+- :meth:`~fluidfun.world.World.cast_mover` sweeps the capsule along a
   translation, and returns the fraction of it travelled before hitting
   something, 1.0 if nothing;
-- :func:`~box2d.mover.clip_vector` removes the parts of the velocity that
+- :func:`~fluidfun.mover.clip_vector` removes the parts of the velocity that
   point into the planes that pushed.
 
 The planes only describe what the capsule touches now. A movement that clears
@@ -48,7 +48,7 @@ wall:
 
 .. code-block:: python
 
-    from box2d import Vec2, World, clip_vector, solve_planes
+    from fluidfun import Vec2, World, clip_vector, solve_planes
 
     world = World()
     terrain = (
@@ -121,8 +121,8 @@ while ``on_ground``.
 
 Each plane carries a ``push_limit``, how far it may push the mover, which is
 unlimited unless changed, and ``clip_velocity``. Lowering the first between
-:meth:`~box2d.world.World.collide_mover` and
-:func:`~box2d.mover.solve_planes` makes a surface soft, so the mover can
+:meth:`~fluidfun.world.World.collide_mover` and
+:func:`~fluidfun.mover.solve_planes` makes a surface soft, so the mover can
 push into it, as into another character, and setting the second to False
 keeps the mover's speed through it. Each plane's ``shape`` says which surface
 it is, for deciding that, or for leaving planes out altogether.
@@ -136,7 +136,7 @@ could fall from 3 m up before landing:
     >>> round(fraction * 5, 1)
     2.2
 
-Both mover queries take a :class:`~box2d.collision_filter.CollisionFilter`, as
+Both mover queries take a :class:`~fluidfun.collision_filter.CollisionFilter`, as
 the other queries do, to choose which shapes count, as :doc:`queries`
 describes.
 
@@ -147,11 +147,11 @@ A dynamic mover is an ordinary dynamic body, usually a capsule with its
 rotation locked, so it collides with and pushes everything else and is pushed
 back. Two joints move it:
 
-- a :class:`~box2d.joint.MoverJoint`, between a static body and the
+- a :class:`~fluidfun.joint.MoverJoint`, between a static body and the
   character, drives it toward a velocity with at most a given force, set
   separately for x and y. A force on x alone lets the player steer while
   gravity and jumps keep the y axis;
-- a :class:`~box2d.joint.PogoJoint` is a spring along a ray cast down from the
+- a :class:`~fluidfun.joint.PogoJoint` is a spring along a ray cast down from the
   character, which holds it off the ground. Its capsule never touches the
   floor, so it rides over steps and bumps without catching on them.
 
@@ -244,5 +244,5 @@ A full controller adds acceleration and friction, a smaller force budget in
 the air, a jump that sets ``max_tension_force`` to zero so the spring does not
 pull the character back down, and a check of the ground's slope. The testbed's
 `dynamic_mover.py
-<https://github.com/giorgosg/box2d-py/blob/main/testbed/src/box2d_testbed/dynamic_mover.py>`_
+<https://github.com/giorgosg/box2d-py/blob/main/testbed/src/fluidfun_testbed/dynamic_mover.py>`_
 is a port of Box2D's own, written to be copied and changed.

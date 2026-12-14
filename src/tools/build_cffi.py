@@ -1,5 +1,5 @@
 """
-Builds the box2d._box2d CFFI extension.
+Builds the fluidfun._box2d CFFI extension.
 
 setup.py uses two things from here, and importing the module does nothing else:
 
@@ -29,7 +29,7 @@ from cffi import FFI
 PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 BOX2D_DIR = os.path.join(PROJECT_ROOT, "box2d")
 #: The binding's own C, compiled into the extension beside Box2D.
-BULK_DIR = os.path.join(PROJECT_ROOT, "src", "box2d")
+BULK_DIR = os.path.join(PROJECT_ROOT, "src", "fluidfun")
 
 
 def _targeting_emscripten():
@@ -145,10 +145,10 @@ def _cmake(source_dir, name, extra_args):
 
 def build_dependencies():
     """Build Box2D as a static library."""
-    print(f"Building Box2D in {_cmake_dir('box2d')}")
+    print(f"Building Box2D in {_cmake_dir('fluidfun')}")
     _cmake(
         BOX2D_DIR,
-        "box2d",
+        "fluidfun",
         [
             "-DBOX2D_SAMPLES=OFF",
             "-DBOX2D_UNIT_TESTS=OFF",
@@ -230,9 +230,9 @@ def cdef_source():
     binding's bulk exports, whose header is plain declarations already."""
     text = strip_inline_definitions(_preprocess_box2d_headers())
     # Pragmas and the like are left by the preprocessor; cdef() wants none.
-    box2d = "\n".join(line for line in text.splitlines() if not line.startswith("#"))
+    fluidfun = "\n".join(line for line in text.splitlines() if not line.startswith("#"))
     with open(os.path.join(BULK_DIR, "_bulk.h")) as header:
-        return box2d + "\n" + header.read()
+        return fluidfun + "\n" + header.read()
 
 
 # --- the extension --------------------------------------------------------------
@@ -251,14 +251,14 @@ def link_config():
 
 
 def ffibuilder():
-    """The FFI for box2d._box2d. cffi's setuptools hook calls this."""
+    """The FFI for fluidfun._box2d. cffi's setuptools hook calls this."""
     ffi = FFI()
     ffi.cdef(cdef_source())
     ffi.set_source(
-        "box2d._box2d",
+        "fluidfun._box2d",
         '#include "box2d/fluidfun.h"\n#include "_bulk.h"\n',
         # Relative, as setuptools wants sources: the build runs from the root.
-        sources=["src/box2d/_bulk.c"],
+        sources=["src/fluidfun/_bulk.c"],
         include_dirs=[os.path.join(BOX2D_DIR, "include"), BULK_DIR],
         **link_config(),
     )

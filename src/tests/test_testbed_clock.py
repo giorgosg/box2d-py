@@ -8,9 +8,9 @@ import math
 
 import pytest
 
-from box2d import Vec2
-from box2d_testbed import tb_clock  # noqa: F401  (registers the scenario)
-from box2d_testbed.tb_clock import polar
+from fluidfun import Vec2
+from fluidfun_testbed import tb_clock  # noqa: F401  (registers the scenario)
+from fluidfun_testbed.tb_clock import polar
 from testbed_scenarios import assert_view_takes_in_moving_bodies, press, run, scenario
 
 

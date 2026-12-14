@@ -1,7 +1,7 @@
 Modules at a Glance
 ===================
 
-These pages list what each part of box2d-python offers, one line per member,
+These pages list what each part of fluidfun-python offers, one line per member,
 grouped by what it is for. The pages on the world, bodies, shapes and joints
 cover every public method and property, with its parameters as the code takes
 them, and each ends with a short example. The :doc:`../api/api` documents

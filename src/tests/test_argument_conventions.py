@@ -9,7 +9,7 @@ every vector-like, which is what made the README's own example raise TypeError.
 
 import pytest
 
-from box2d import World, Vec2
+from fluidfun import World, Vec2
 
 
 VECTOR_LIKE = [

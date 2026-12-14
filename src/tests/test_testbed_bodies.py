@@ -10,7 +10,7 @@ import math
 
 import pytest
 
-from box2d_testbed import tb_bodies  # noqa: F401  (registers the scenarios)
+from fluidfun_testbed import tb_bodies  # noqa: F401  (registers the scenarios)
 from testbed_scenarios import (
     HERTZ,
     assert_view_takes_in_moving_bodies,

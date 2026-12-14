@@ -1,14 +1,14 @@
-# box2d-testbed
+# fluidfun-testbed
 
-The interactive testbed for [box2d-python](https://pypi.org/project/box2d-python/):
+The interactive testbed for [fluidfun-python](https://pypi.org/project/fluidfun-python/):
 scenarios to run and step through, a scene editor, and debug drawing.
 
 ```bash
-pip install --pre box2d-testbed
-box2d-testbed
+pip install --pre fluidfun-testbed
+fluidfun-testbed
 ```
 
 It is a separate package so that a game, or a page in the browser, does not
-pay for it. `pip install "box2d-python[testbed]"` installs it too.
+pay for it. `pip install "fluidfun-python[testbed]"` installs it too.
 
 See [the testbed's documentation](https://box2d-py.readthedocs.io/en/latest/testbed/running.html).

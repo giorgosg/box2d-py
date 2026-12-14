@@ -13,9 +13,9 @@ import pytest
 # to import.
 pytest.importorskip("imgui_bundle", reason="needs the testbed extra")
 
-from box2d import World  # noqa: E402
-from box2d_testbed.scenario_console import Console  # noqa: E402
-from box2d_testbed.testbed_state import state  # noqa: E402
+from fluidfun import World  # noqa: E402
+from fluidfun_testbed.scenario_console import Console  # noqa: E402
+from fluidfun_testbed.testbed_state import state  # noqa: E402
 
 
 @pytest.fixture
@@ -174,7 +174,7 @@ def test_blank_input_is_not_kept_in_the_history(console):
 
 
 def test_output_does_not_grow_without_bound(console):
-    from box2d_testbed.scenario_console import MAX_LINES
+    from fluidfun_testbed.scenario_console import MAX_LINES
 
     console.submit(f"print('line\\n' * {MAX_LINES * 2})")
 
@@ -213,7 +213,7 @@ def test_a_syntax_error_says_what_was_wrong_and_where(console):
 
 def type_at_prompt(console, text):
     """Put text at the prompt with the cursor after it, as typing would."""
-    from box2d_testbed.scenario_editor import TextEditor
+    from fluidfun_testbed.scenario_editor import TextEditor
 
     console.input = text
     lines = text.split("\n")
@@ -235,7 +235,7 @@ ENTER_CASES = [
 
 @pytest.mark.parametrize("typed, runs, why", ENTER_CASES)
 def test_enter_either_runs_it_or_takes_another_line(typed, runs, why):
-    from box2d_testbed.scenario_console import should_run
+    from fluidfun_testbed.scenario_console import should_run
 
     assert should_run(typed) is runs, why
 
@@ -249,7 +249,7 @@ def test_the_prompt_reads_back_what_enter_decides_on(console, typed, runs, why):
     is read through editor_text -- ran a loop on the Enter after its first
     body line, before there was any chance to type a second.
     """
-    from box2d_testbed.scenario_console import should_run
+    from fluidfun_testbed.scenario_console import should_run
 
     console.input = typed
 
@@ -311,7 +311,7 @@ def test_completion_reaches_into_the_running_world(console):
 def test_completing_the_middle_of_a_line_leaves_the_rest_alone(console):
     console.locals["thing"] = SimpleNamespace(beta=3)
     console.input = "print(thing.be)"
-    from box2d_testbed.scenario_editor import TextEditor
+    from fluidfun_testbed.scenario_editor import TextEditor
 
     console.editor.set_cursor(TextEditor.DocPos(0, len("print(thing.be")))
 

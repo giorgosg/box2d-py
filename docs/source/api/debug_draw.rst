@@ -1,7 +1,7 @@
 Debug Draw Module
 =================
 
-.. automodule:: box2d.debug_draw
+.. automodule:: fluidfun.debug_draw
    :members:
    :undoc-members:
    :inherited-members:

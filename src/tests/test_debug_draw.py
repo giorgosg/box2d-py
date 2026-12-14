@@ -1,6 +1,6 @@
 # tests/test_debug_draw.py
-from box2d import DebugDraw, World, Vec2
-import box2d.debug_draw as debug_draw
+from fluidfun import DebugDraw, World, Vec2
+import fluidfun.debug_draw as debug_draw
 
 
 class MockDebugDraw(DebugDraw):
@@ -129,7 +129,7 @@ def test_color_parsing():
 
 
 def test_drawing_bounds_round_trips():
-    from box2d import AABB, DebugDraw
+    from fluidfun import AABB, DebugDraw
 
     draw = DebugDraw()
     assert draw.drawing_bounds.upper.x > 1e30, "unset means draw everything"
@@ -147,7 +147,7 @@ def test_drawing_bounds_culls_what_is_off_screen():
     This was left at the float range, so the testbed drew every shape in the
     world however far outside the view it was.
     """
-    from box2d import AABB, DebugDraw, World
+    from fluidfun import AABB, DebugDraw, World
 
     class Counter(DebugDraw):
         def __init__(self):
@@ -182,7 +182,7 @@ def test_both_renderers_cull_to_their_camera():
     import pathlib
 
     for name in ("debug_draw_gl.py", "debug_draw_imgui.py"):
-        source = pathlib.Path("testbed/src/box2d_testbed", name).read_text()
+        source = pathlib.Path("testbed/src/fluidfun_testbed", name).read_text()
         tree = ast.parse(source)
         # Find start_frame properly rather than slicing text: the two files
         # put the call at different depths, and a fixed slice missed one.
@@ -206,7 +206,7 @@ def test_draw_string_has_the_same_default_everywhere():
     """
     import inspect
 
-    from box2d import DebugDraw
+    from fluidfun import DebugDraw
 
     signature = inspect.signature(DebugDraw.draw_string)
     assert signature.parameters["color"].default is not inspect.Parameter.empty
@@ -238,7 +238,7 @@ def test_every_callback_is_one_box2d_calls():
     import inspect
     import re
 
-    from box2d._box2d import ffi
+    from fluidfun._box2d import ffi
 
     # Named after what Box2D draws with it rather than after the C field.
     renamed = {"DrawLineFcn": "draw_segment"}

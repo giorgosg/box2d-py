@@ -10,20 +10,20 @@ a Python console on the running simulation, described in :doc:`console`.
 Installing and starting it
 --------------------------
 
-The testbed is a package of its own, ``box2d-testbed``, with imgui, PyOpenGL
+The testbed is a package of its own, ``fluidfun-testbed``, with imgui, PyOpenGL
 and numpy as its dependencies. From git:
 
 .. code-block:: bash
 
-    pip install "box2d-python @ git+https://github.com/giorgosg/box2d-py.git" \
-        "box2d-testbed @ git+https://github.com/giorgosg/box2d-py.git#subdirectory=testbed"
+    pip install "fluidfun-python @ git+https://github.com/giorgosg/box2d-py.git" \
+        "fluidfun-testbed @ git+https://github.com/giorgosg/box2d-py.git#subdirectory=testbed"
 
-It installs a ``box2d-testbed`` command, which opens the window on the first
+It installs a ``fluidfun-testbed`` command, which opens the window on the first
 scenario:
 
 .. code-block:: bash
 
-    box2d-testbed
+    fluidfun-testbed
 
 :doc:`../getting_started/install` covers what the install needs. The testbed
 also runs in a browser, with a few differences :doc:`browser` describes.

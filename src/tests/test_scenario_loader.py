@@ -11,15 +11,15 @@ import textwrap
 
 import pytest
 
-from box2d import World
-from box2d_testbed.base_test import BaseTest
-from box2d_testbed.scenario_loader import (
+from fluidfun import World
+from fluidfun_testbed.base_test import BaseTest
+from fluidfun_testbed.scenario_loader import (
     USER_PACKAGE,
     LoadError,
     ScenarioLoader,
     source_path_hint,
 )
-from box2d_testbed.scenario_store import UserStore, template_for
+from fluidfun_testbed.scenario_store import UserStore, template_for
 
 CATEGORY = "_Loader"
 
@@ -28,7 +28,7 @@ def source(name, class_name="Scenario", category=CATEGORY, body=None, header="")
     """A scenario file, as short as one can be."""
     setup = textwrap.indent(textwrap.dedent(body or "pass").strip("\n"), " " * 8)
     return (
-        "from box2d_testbed.base_test import BaseTest, UI\n"
+        "from fluidfun_testbed.base_test import BaseTest, UI\n"
         f"{header}\n\n"
         f'class {class_name}(BaseTest, category="{category}", name="{name}"):\n'
         "    def setup(self):\n"
@@ -188,7 +188,7 @@ def test_relative_imports_are_explained_rather_than_just_failing(loader):
         loader.load_source("mine", "from .base_test import BaseTest\n")
 
     assert "relative imports do not work" in caught.value.message
-    assert "from box2d_testbed.base_test import" in caught.value.message
+    assert "from fluidfun_testbed.base_test import" in caught.value.message
 
 
 def test_unloading_removes_the_category_it_emptied(loader):
@@ -222,7 +222,7 @@ def test_a_whole_directory_loads_and_bad_files_do_not_stop_it(loader, tmp_path):
 
 
 def test_a_loaded_scenario_knows_which_file_it_came_from(loader, monkeypatch):
-    monkeypatch.setattr("box2d_testbed.scenario_loader.loader", loader)
+    monkeypatch.setattr("fluidfun_testbed.scenario_loader.loader", loader)
     cls = loader.load_source("mine", source("Mine"))[0]
 
     assert loader.owner_of(cls) == "mine"
@@ -230,7 +230,7 @@ def test_a_loaded_scenario_knows_which_file_it_came_from(loader, monkeypatch):
 
 
 def test_a_builtin_scenario_points_at_its_own_module():
-    from box2d_testbed import tb_bodies  # noqa: F401
+    from fluidfun_testbed import tb_bodies  # noqa: F401
 
     assert source_path_hint(BaseTest.registry["Bodies"]["Body Type"]) == "tb_bodies"
 

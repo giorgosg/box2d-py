@@ -271,7 +271,7 @@ PolygonDef
 BoxDef
 ------
 
-Importable from ``box2d``.
+Importable from ``fluidfun``.
 
 * ``BoxDef(width, height, radius=0.0, offset=(0, 0), rotation=None, shape=None)`` - A box's geometry
 * ``shape`` - The shape's own settings, a ``ShapeDef``, or None for the defaults
@@ -327,7 +327,7 @@ Shapes of each kind on one body, with their settings:
 
 .. code-block:: python
 
-    from box2d import World
+    from fluidfun import World
 
     world = World(gravity=(0, -10))
     ground = world.new_body().static().box(40, 1).build()
@@ -362,7 +362,7 @@ A chain for terrain, with an icy stretch in the middle:
 
 .. code-block:: python
 
-    from box2d import SurfaceMaterial
+    from fluidfun import SurfaceMaterial
 
     hills = world.new_body().static().position(0, -4).build()
     chain = hills.add_chain([(-20, 0), (-10, 2), (0, 0), (10, 2), (20, 0)])

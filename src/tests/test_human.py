@@ -10,8 +10,8 @@ import random
 
 import pytest
 
-from box2d import World
-from box2d_testbed.human import BONES, Human
+from fluidfun import World
+from fluidfun_testbed.human import BONES, Human
 
 
 @pytest.fixture

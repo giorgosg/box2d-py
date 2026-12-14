@@ -21,17 +21,17 @@ import time
 
 #: The wheel, to download. It is 305 KiB now.
 WHEEL_KIB = 400
-#: ``import box2d``, once Pyodide is up. It takes 0.4 s on a fast machine.
+#: ``import fluidfun``, once Pyodide is up. It takes 0.4 s on a fast machine.
 IMPORT_SECONDS = 3.0
 
 
 def measure_import(out: pathlib.Path) -> None:
     start = time.perf_counter()
-    import box2d  # noqa: F401
+    import fluidfun  # noqa: F401
 
     seconds = time.perf_counter() - start
     out.write_text(json.dumps({"seconds": seconds}))
-    print(f"import box2d took {seconds:.2f} s")
+    print(f"import fluidfun took {seconds:.2f} s")
 
 
 def check(wheels: pathlib.Path, measured: pathlib.Path) -> int:
@@ -43,7 +43,7 @@ def check(wheels: pathlib.Path, measured: pathlib.Path) -> int:
         "| WebAssembly wheel | Now | Budget |\n"
         "| --- | ---: | ---: |\n"
         f"| `{wheel.name}` | {kib:.0f} KiB | {WHEEL_KIB} KiB |\n"
-        f"| `import box2d` | {seconds:.2f} s | {IMPORT_SECONDS:.2f} s |\n"
+        f"| `import fluidfun` | {seconds:.2f} s | {IMPORT_SECONDS:.2f} s |\n"
     )
     print(report)
     summary = os.environ.get("GITHUB_STEP_SUMMARY")

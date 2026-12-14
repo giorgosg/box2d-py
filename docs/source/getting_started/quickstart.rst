@@ -9,12 +9,12 @@ order they build up one scene.
 A world
 -------
 
-A :class:`~box2d.world.World` holds everything that is simulated. Gravity is
+A :class:`~fluidfun.world.World` holds everything that is simulated. Gravity is
 an acceleration in metres per second squared, and points down the y axis:
 
 .. code-block:: python
 
-    from box2d import World
+    from fluidfun import World
 
     world = World(gravity=(0, -10))
 
@@ -22,7 +22,7 @@ Ground and falling boxes
 ------------------------
 
 A body has a position and a velocity; its shapes give it extent, mass and
-something to collide with. :meth:`~box2d.world.World.new_body` starts a
+something to collide with. :meth:`~fluidfun.world.World.new_body` starts a
 builder that sets both, and ``build()`` creates the body in the world.
 
 The ground is a static body, which never moves. A box is given its full width
@@ -45,7 +45,7 @@ Dynamic bodies move under gravity and collide. Three 1 m boxes, held 4 m up:
 Stepping
 --------
 
-:meth:`~box2d.world.World.step` advances the world by a time step, in
+:meth:`~fluidfun.world.World.step` advances the world by a time step, in
 seconds. Use the same step every time, typically 1/60 of a second, rather
 than the time a frame happened to take: as Box2D's own manual puts it, a time
 step that varies gives results that vary, which makes the simulation hard to
@@ -63,7 +63,7 @@ Reading positions
 -----------------
 
 A body's ``position`` is its origin in world coordinates, a
-:class:`~box2d.math.Vec2`, and ``rotation`` is its angle in radians. After
+:class:`~fluidfun.math.Vec2`, and ``rotation`` is its angle in radians. After
 two seconds, the boxes have landed: each centre is half a metre above the
 ground's top surface.
 
@@ -142,7 +142,7 @@ made the same way, with ``world.add_distance_joint`` and so on.
 A ray cast
 ----------
 
-:meth:`~box2d.world.World.cast_ray` finds the shapes along a line segment,
+:meth:`~fluidfun.world.World.cast_ray` finds the shapes along a line segment,
 given as a start point and a translation from it. This one points straight
 down through the right-hand box. With ``first_hit_only=True`` it returns just
 the closest hit:
@@ -186,7 +186,7 @@ mass follows the shapes it has:
 Contact events
 --------------
 
-After each step, :meth:`~box2d.world.World.get_contact_events` lists the
+After each step, :meth:`~fluidfun.world.World.get_contact_events` lists the
 contacts that began, ended or hit hard during it. Box2D only reports contacts
 for shapes that ask, so a shape opts in with ``enable_contact_events=True``,
 as the ball's circle did; one of the two shapes opting in is enough.
@@ -212,7 +212,7 @@ When something goes wrong
 -------------------------
 
 Box2D checks what it is given. An argument it rejects raises
-:class:`~box2d.InvalidInputError`, a :class:`ValueError`, from the call that
+:class:`~fluidfun.InvalidInputError`, a :class:`ValueError`, from the call that
 passed it, naming the Box2D function and the check that failed. The world is
 left as it was:
 
@@ -221,10 +221,10 @@ left as it was:
     >>> ball.add_circle(radius=0.5, density=-1)
     Traceback (most recent call last):
       ...
-    box2d.InvalidInputError: b2CreateCircleShape rejected its input: b2IsValidFloat( def->density ) && def->density >= 0.0f (in b2CreateShape)
+    fluidfun.InvalidInputError: b2CreateCircleShape rejected its input: b2IsValidFloat( def->density ) && def->density >= 0.0f (in b2CreateShape)
 
 Destroying a body destroys its shapes and joints with it. Anything destroyed,
-directly or that way, raises :class:`~box2d.lifetime.DestroyedError`, a
+directly or that way, raises :class:`~fluidfun.lifetime.DestroyedError`, a
 :class:`RuntimeError`, when it is used again:
 
 .. code-block:: python
@@ -233,21 +233,21 @@ directly or that way, raises :class:`~box2d.lifetime.DestroyedError`, a
     >>> ball.position
     Traceback (most recent call last):
       ...
-    box2d.lifetime.DestroyedError: This body has been destroyed and can no longer be used.
+    fluidfun.lifetime.DestroyedError: This body has been destroyed and can no longer be used.
     >>> circle.is_valid
     False
 
 The testbed
 -----------
 
-The ``testbed`` extra, described in :doc:`install`, adds ``box2d-testbed``:
+The ``testbed`` extra, described in :doc:`install`, adds ``fluidfun-testbed``:
 a window of scenarios, each showing one part of Box2D -- stacking, shapes,
 joints, events, continuous collision, character movement -- running live with
 its controls in a side panel.
 
 .. code-block:: bash
 
-    box2d-testbed
+    fluidfun-testbed
 
 The scenarios are written with this same API, so they double as examples of
 it. Each one's source opens in the testbed's own editor, where it can be

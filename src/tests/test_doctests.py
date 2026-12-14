@@ -13,15 +13,15 @@ import pkgutil
 
 import pytest
 
-import box2d
+import fluidfun
 
-MODULES = ["box2d"] + sorted(
-    module.name for module in pkgutil.walk_packages(box2d.__path__, "box2d.")
+MODULES = ["fluidfun"] + sorted(
+    module.name for module in pkgutil.walk_packages(fluidfun.__path__, "fluidfun.")
 )
 
 
 def test_every_module_is_found():
-    assert {"box2d.world", "box2d.shape", "box2d.mover"} <= set(MODULES)
+    assert {"fluidfun.world", "fluidfun.shape", "fluidfun.mover"} <= set(MODULES)
 
 
 @pytest.fixture
@@ -34,7 +34,7 @@ def process_state_left_alone(monkeypatch):
     BodyBuilder.extend's example adds a method to BodyBuilder, which is taken
     off again.
     """
-    from box2d import BodyBuilder, collision_filter
+    from fluidfun import BodyBuilder, collision_filter
 
     monkeypatch.setattr(
         collision_filter,

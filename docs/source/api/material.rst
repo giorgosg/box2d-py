@@ -1,7 +1,7 @@
 Material Module
 ===============
 
-``SurfaceMaterial`` is also importable from ``box2d`` itself.
+``SurfaceMaterial`` is also importable from ``fluidfun`` itself.
 
-.. automodule:: box2d.material
+.. automodule:: fluidfun.material
    :members:

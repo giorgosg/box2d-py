@@ -7,7 +7,7 @@ is rebuilt every step wherever a downward ray lands.
 
 import pytest
 
-from box2d import World, MoverJoint, PogoJoint, MoverJointDef, PogoJointDef
+from fluidfun import World, MoverJoint, PogoJoint, MoverJointDef, PogoJointDef
 
 STEP = 1 / 60
 SUBSTEPS = 4

@@ -7,7 +7,7 @@ The world they run in comes from the ``world`` fixture in conftest.py.
 
 import pytest
 
-from box2d_testbed.base_test import BaseTest
+from fluidfun_testbed.base_test import BaseTest
 
 #: Steps per simulated second, as the testbed runs by default.
 HERTZ = 60

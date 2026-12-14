@@ -16,9 +16,9 @@ import pytest
 # The editor is imgui's, so without the testbed extra there is nothing to test.
 pytest.importorskip("imgui_bundle", reason="needs the testbed extra")
 
-import box2d_testbed.scenario_editor as scenario_editor  # noqa: E402
-from box2d_testbed.scenario_store import ScenarioRef  # noqa: E402
-from box2d_testbed.scenario_editor import (  # noqa: E402
+import fluidfun_testbed.scenario_editor as scenario_editor  # noqa: E402
+from fluidfun_testbed.scenario_store import ScenarioRef  # noqa: E402
+from fluidfun_testbed.scenario_editor import (  # noqa: E402
     rename_scenarios,
     rewrite_relative_imports,
 )
@@ -178,17 +178,17 @@ def test_relative_imports_are_made_absolute():
     rewritten = rewrite_relative_imports(source)
 
     assert rewritten == (
-        "from box2d_testbed.base_test import BaseTest, UI\n"
-        "from box2d_testbed.shared import donut, Car  # noqa: F401\n"
-        "from box2d_testbed.human import Human\n"
+        "from fluidfun_testbed.base_test import BaseTest, UI\n"
+        "from fluidfun_testbed.shared import donut, Car  # noqa: F401\n"
+        "from fluidfun_testbed.human import Human\n"
     )
 
 
 def test_imports_that_are_already_absolute_are_untouched():
     source = (
         "import math\n"
-        "from box2d import Vec2, Color\n"
-        "from box2d.shape import Circle\n"
+        "from fluidfun import Vec2, Color\n"
+        "from fluidfun.shape import Circle\n"
         "from itertools import product\n"
     )
 
@@ -203,7 +203,7 @@ def test_a_dot_that_is_not_an_import_is_untouched():
 
 def test_every_builtin_survives_being_forked():
     """The real inputs: whatever the shipped scenarios happen to do today."""
-    from box2d_testbed.scenario_store import BuiltinStore
+    from fluidfun_testbed.scenario_store import BuiltinStore
 
     store = BuiltinStore()
     for name in store.names():
@@ -225,7 +225,7 @@ def test_every_builtin_survives_being_forked():
 BROKEN = "class Unfinished(:\n"
 
 WORKING = (
-    "from box2d_testbed.base_test import BaseTest\n\n\n"
+    "from fluidfun_testbed.base_test import BaseTest\n\n\n"
     'class Works(BaseTest, category="_Editor", name="works"):\n'
     "    def setup(self):\n"
     "        self.world.new_body().static().segment((-5, 0), (5, 0)).build()\n"
@@ -242,10 +242,10 @@ def editor(tmp_path, monkeypatch):
     """
     from types import SimpleNamespace
 
-    from box2d_testbed.base_test import BaseTest
-    from box2d_testbed.scenario_editor import ScenarioEditor
-    from box2d_testbed.scenario_loader import loader
-    from box2d_testbed.testbed_state import state
+    from fluidfun_testbed.base_test import BaseTest
+    from fluidfun_testbed.scenario_editor import ScenarioEditor
+    from fluidfun_testbed.scenario_loader import loader
+    from fluidfun_testbed.testbed_state import state
 
     monkeypatch.setenv("BOX2D_TESTBED_SCENARIOS", str(tmp_path))
     snapshot = {c: dict(tests) for c, tests in BaseTest.registry.items()}
@@ -311,7 +311,7 @@ def test_reverting_throws_the_edits_away(editor):
 def test_a_builtin_cannot_be_saved_over(editor):
     """Save is disabled in the toolbar, but the method is the thing that has to
     refuse: the menu offers it too."""
-    from box2d_testbed.scenario_store import BuiltinStore
+    from fluidfun_testbed.scenario_store import BuiltinStore
 
     editor.open(ScenarioRef(BuiltinStore(), "tb_bodies"))
     before = editor.editor.get_text()
@@ -323,7 +323,7 @@ def test_a_builtin_cannot_be_saved_over(editor):
 
 
 def test_deleting_takes_the_scenario_out_of_the_registry(editor, tmp_path):
-    from box2d_testbed.base_test import BaseTest
+    from fluidfun_testbed.base_test import BaseTest
 
     editor.user_store.write("mine", WORKING)
     editor.open(ScenarioRef(editor.user_store, "mine"))
@@ -365,7 +365,7 @@ class _SharedResponse:
 
 
 def _shared_store(source):
-    from box2d_testbed.scenario_store import SharedStore
+    from fluidfun_testbed.scenario_store import SharedStore
 
     body = source.encode()
     digest = hashlib.sha256(body).hexdigest()
@@ -380,8 +380,8 @@ def _shared_store(source):
 
 
 def test_opening_a_shared_link_downloads_but_does_not_run_it(editor):
-    from box2d_testbed.scenario_loader import loader
-    from box2d_testbed.testbed_state import state
+    from fluidfun_testbed.scenario_loader import loader
+    from fluidfun_testbed.testbed_state import state
 
     store, digest = _shared_store(WORKING)
     editor.shared_store = store

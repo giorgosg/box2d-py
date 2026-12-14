@@ -11,7 +11,7 @@ the character's position.
 
 import pytest
 
-from box2d import CollisionPlane, Vec2, World, clip_vector, solve_planes
+from fluidfun import CollisionPlane, Vec2, World, clip_vector, solve_planes
 
 
 @pytest.fixture
@@ -48,7 +48,7 @@ def test_cast_mover_stops_at_an_obstacle(room, world):
 
 
 def test_cast_mover_respects_the_filter(room, world):
-    from box2d import CollisionFilter
+    from fluidfun import CollisionFilter
 
     blocked = world.cast_mover(*STANDING, (10, 0))
     ignored = world.cast_mover(*STANDING, (10, 0), filter=CollisionFilter(mask=0))

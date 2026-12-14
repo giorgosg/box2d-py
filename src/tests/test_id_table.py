@@ -13,7 +13,7 @@ import gc
 
 import pytest
 
-from box2d import (
+from fluidfun import (
     AABB,
     DestroyedError,
     RevoluteJointDef,
@@ -21,7 +21,7 @@ from box2d import (
     Vec2,
     World,
 )
-from box2d._checked import ffi, lib
+from fluidfun._checked import ffi, lib
 
 
 def run(world, steps=60):
@@ -460,7 +460,7 @@ def test_any_error_in_a_query_callback_is_raised_by_the_query(
 def test_the_callback_factories_collect_errors_without_a_list(world, scene):
     """Used on their own, without an errors list, the callbacks still stop the
     query rather than let cffi print and carry on with a default answer."""
-    from box2d.world import make_overlap_callback
+    from fluidfun.world import make_overlap_callback
 
     results = []
     callback = make_overlap_callback(results, world=world)
@@ -480,7 +480,7 @@ def test_the_callback_factories_collect_errors_without_a_list(world, scene):
 
 
 def test_a_mouse_joint_that_fails_to_create_destroys_its_proxy(world, scene):
-    from box2d import InvalidInputError
+    from fluidfun import InvalidInputError
 
     bodies = list(world.bodies)
     with pytest.raises(InvalidInputError):

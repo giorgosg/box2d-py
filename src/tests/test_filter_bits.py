@@ -10,8 +10,8 @@ set, and so do these now.
 
 import pytest
 
-from box2d import CollisionCategoryRegistry, CollisionFilter, ShapeProxy
-from box2d._box2d import lib
+from fluidfun import CollisionCategoryRegistry, CollisionFilter, ShapeProxy
+from fluidfun._box2d import lib
 
 #: Box2D's mask fields are uint64_t.
 EVERY_BIT = (1 << 64) - 1
@@ -72,7 +72,7 @@ def test_shape_keeps_a_high_category(high):
 
 
 def test_query_aabb_finds_a_high_category_by_default(world, high):
-    from box2d import AABB
+    from fluidfun import AABB
 
     assert world.query_aabb(AABB((-1, -1), (1, 1))) == [high]
 

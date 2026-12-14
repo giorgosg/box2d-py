@@ -10,8 +10,8 @@ import random
 
 import pytest
 
-from box2d import Capsule
-from box2d_testbed.tb_continuous import SkinnyBox
+from fluidfun import Capsule
+from fluidfun_testbed.tb_continuous import SkinnyBox
 from testbed_scenarios import HERTZ, press, run, scenario
 
 

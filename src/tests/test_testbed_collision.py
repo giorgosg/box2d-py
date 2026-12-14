@@ -10,8 +10,8 @@ import random
 
 import pytest
 
-from box2d import Circle, DebugDraw, ShapeProxy, Vec2, World
-from box2d_testbed import tb_collision  # noqa: F401  (registers the scenarios)
+from fluidfun import Circle, DebugDraw, ShapeProxy, Vec2, World
+from fluidfun_testbed import tb_collision  # noqa: F401  (registers the scenarios)
 from testbed_scenarios import press, scenario
 
 

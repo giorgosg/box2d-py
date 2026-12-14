@@ -1,13 +1,13 @@
-"""The helpers in box2d_testbed.shared that several scenarios build from."""
+"""The helpers in fluidfun_testbed.shared that several scenarios build from."""
 
 import random
 
 import pytest
 
-from box2d import World
+from fluidfun import World
 
-from box2d_testbed import shared
-from box2d_testbed.shared import donut, random_polygon
+from fluidfun_testbed import shared
+from fluidfun_testbed.shared import donut, random_polygon
 
 
 @pytest.mark.usefixtures("random_left_as_it_was")

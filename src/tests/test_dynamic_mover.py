@@ -7,9 +7,9 @@ mixed up with the rest of the scenario's course.
 
 import pytest
 
-from box2d import World
-from box2d_testbed.dynamic_mover import DynamicMover
-from box2d_testbed.shared import parse_svg_path
+from fluidfun import World
+from fluidfun_testbed.dynamic_mover import DynamicMover
+from fluidfun_testbed.shared import parse_svg_path
 
 STEP = 1 / 60
 #: Where the body sits above the ground: the capsule's lower centre is 0.5

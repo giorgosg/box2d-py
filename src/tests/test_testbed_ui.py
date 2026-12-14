@@ -18,13 +18,13 @@ import itertools
 
 import pytest
 
-from box2d import DebugDraw, Vec2, World
-from box2d_testbed.base_test import BaseTest
-from box2d_testbed.testbed_state import DebugDrawSettings
+from fluidfun import DebugDraw, Vec2, World
+from fluidfun_testbed.base_test import BaseTest
+from fluidfun_testbed.testbed_state import DebugDrawSettings
 from testbed_scenarios import every_scenario
 
 # Imported for the side effect of registering every scenario.
-from box2d_testbed import (  # noqa: F401
+from fluidfun_testbed import (  # noqa: F401
     tb_benchmark,
     tb_bodies,
     tb_character,

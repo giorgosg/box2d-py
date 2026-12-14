@@ -131,7 +131,7 @@ def destroy_worlds(*objects):
     Read when called, so a scenario that has rebuilt since gives up the world
     it has now, not the one it was made with.
     """
-    from box2d import World
+    from fluidfun import World
 
     for value in objects:
         world = value if isinstance(value, World) else getattr(value, "world", None)
@@ -150,9 +150,9 @@ def console_names(on_teardown):
         on_teardown: Registers a function to call once the page has run,
             which destroys the worlds made here and by the page's own code.
     """
-    import box2d
-    from box2d import Vec2, World
-    from box2d_testbed.testbed_state import state
+    import fluidfun
+    from fluidfun import Vec2, World
+    from fluidfun_testbed.testbed_state import state
 
     scenarios = run_blocks(SCENARIOS, rst_blocks(SCENARIOS))
     on_teardown(lambda: destroy_worlds(*scenarios.values()))
@@ -160,7 +160,13 @@ def console_names(on_teardown):
     test = scenarios["Drop"](world)
     on_teardown(lambda: destroy_worlds(world, test))
     test.setup()
-    return {"test": test, "world": world, "state": state, "box2d": box2d, "Vec2": Vec2}
+    return {
+        "test": test,
+        "world": world,
+        "state": state,
+        "fluidfun": fluidfun,
+        "Vec2": Vec2,
+    }
 
 
 #: The names a page's examples assume, made fresh for each run of the page.
@@ -168,7 +174,7 @@ def console_names(on_teardown):
 PRELUDES = {CONSOLE: console_names}
 
 
-HAS_TESTBED = importlib.util.find_spec("box2d_testbed") is not None
+HAS_TESTBED = importlib.util.find_spec("fluidfun_testbed") is not None
 
 
 @pytest.fixture
@@ -182,7 +188,7 @@ def scenario_registry_left_as_it_was():
     if not HAS_TESTBED:
         yield
         return
-    from box2d_testbed.base_test import BaseTest
+    from fluidfun_testbed.base_test import BaseTest
 
     before = {category: dict(tests) for category, tests in BaseTest.registry.items()}
     yield
@@ -201,7 +207,7 @@ def testbed_state_left_as_it_was():
     if not HAS_TESTBED:
         yield
         return
-    from box2d_testbed.testbed_state import state
+    from fluidfun_testbed.testbed_state import state
 
     before = dict(vars(state))
     yield
@@ -236,14 +242,14 @@ def test_every_python_block_is_run(path):
 def test_readme_examples_run(
     scenario_registry_left_as_it_was, testbed_state_left_as_it_was
 ):
-    pytest.importorskip("box2d_testbed", reason="needs box2d-testbed")
+    pytest.importorskip("fluidfun_testbed", reason="needs fluidfun-testbed")
     namespace = run_blocks(README, markdown_blocks(README))
 
     # The example simulation ends where its comment says.
     assert round(namespace["bodies"][0].position.y, 2) == -4.25
 
     # The example scenario builds, falls and goes to sleep, as it says.
-    from box2d import World
+    from fluidfun import World
 
     world = World()
     scenario = namespace["Drop"](world)
@@ -258,9 +264,9 @@ def test_readme_examples_run(
 def test_page_examples_run(
     path, request, scenario_registry_left_as_it_was, testbed_state_left_as_it_was
 ):
-    uses_testbed = path == CONSOLE or "box2d_testbed" in path.read_text("utf-8")
+    uses_testbed = path == CONSOLE or "fluidfun_testbed" in path.read_text("utf-8")
     if uses_testbed and not HAS_TESTBED:
-        pytest.skip("needs box2d-testbed")
+        pytest.skip("needs fluidfun-testbed")
     prelude = PRELUDES.get(path)
     names = prelude(request.addfinalizer) if prelude else None
     run_blocks(path, rst_blocks(path), names)

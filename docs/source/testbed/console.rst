@@ -27,7 +27,7 @@ These names are bound to what is running:
 
 They are bound again before every command, so they follow a reset, a rebuild
 or another scenario being opened: ``world`` is always the world on screen,
-never one a reset has destroyed. ``box2d`` and ``Vec2`` are imported, and
+never one a reset has destroyed. ``fluidfun`` and ``Vec2`` are imported, and
 names you define stay defined from one command to the next. **Reset names**
 clears everything you defined, leaving just these.
 

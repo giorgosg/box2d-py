@@ -1,7 +1,7 @@
 Installation
 ============
 
-box2d-python needs Python 3.12, 3.13 or 3.14, on Linux, macOS or Windows. It
+fluidfun-python needs Python 3.12, 3.13 or 3.14, on Linux, macOS or Windows. It
 also runs in WebAssembly, under Pyodide.
 
 From PyPI
@@ -9,15 +9,15 @@ From PyPI
 
 .. code-block:: bash
 
-    pip install --pre box2d-python
+    pip install --pre fluidfun-python
 
 The testbed, a window of example scenarios to run and edit, is a package of
-its own, ``box2d-testbed``, so a game does not have to install it. The
+its own, ``fluidfun-testbed``, so a game does not have to install it. The
 ``testbed`` extra brings it in:
 
 .. code-block:: bash
 
-    pip install --pre "box2d-python[testbed]"
+    pip install --pre "fluidfun-python[testbed]"
 
 ``--pre`` is needed while the release is a candidate, 3.2.0rc1: pip skips
 pre-releases unless asked. Wheels are built for Linux (x86_64 and aarch64,
@@ -34,8 +34,8 @@ building from source does, below:
 
 .. code-block:: bash
 
-    pip install "box2d-python @ git+https://github.com/giorgosg/box2d-py.git" \
-        "box2d-testbed @ git+https://github.com/giorgosg/box2d-py.git#subdirectory=testbed"
+    pip install "fluidfun-python @ git+https://github.com/giorgosg/box2d-py.git" \
+        "fluidfun-testbed @ git+https://github.com/giorgosg/box2d-py.git#subdirectory=testbed"
 
 From source
 -----------
@@ -74,38 +74,38 @@ Box2D's. Its releases for Box2D v3.2.0 are numbered:
   against the same Box2D.
 
 These are ordinary `PEP 440 <https://peps.python.org/pep-0440/>`_ versions,
-so pip orders them as listed. ``box2d-python>=3.2.0rc1,<3.3`` asks for any of
+so pip orders them as listed. ``fluidfun-python>=3.2.0rc1,<3.3`` asks for any of
 them. The release candidate has to be named in the lower bound: PEP 440 sorts
 ``3.2.0rc1`` before ``3.2``, and pip skips pre-releases unless a specifier
 names one, so ``>=3.2`` alone would leave the candidates out.
 
-Two values tell the versions apart at runtime. ``box2d.__version__`` is the
+Two values tell the versions apart at runtime. ``fluidfun.__version__`` is the
 binding's, read from the installed package; imported from a source tree that
 was never installed, it is ``"0+unknown"``:
 
 .. code-block:: python
 
-    import box2d
+    import fluidfun
 
-    print(box2d.__version__)
+    print(fluidfun.__version__)
 
-``box2d.BOX2D_VERSION`` is the Box2D the binding was built against:
+``fluidfun.BOX2D_VERSION`` is the Box2D the binding was built against:
 
 .. code-block:: python
 
-    >>> box2d.BOX2D_VERSION
+    >>> fluidfun.BOX2D_VERSION
     (3, 2, 0)
 
 Threads
 -------
 
-``box2d.HAS_THREADS`` says whether a world can step on more than one thread.
+``fluidfun.HAS_THREADS`` says whether a world can step on more than one thread.
 Box2D brings its own thread pool, so it is True everywhere but WebAssembly,
 where the browser runtime has no threads and Box2D is built without them.
 There, ``World(threads=2)`` raises :class:`RuntimeError`.
 
 .. code-block:: python
 
-    from box2d import HAS_THREADS, World
+    from fluidfun import HAS_THREADS, World
 
     world = World(threads=4 if HAS_THREADS else 1)

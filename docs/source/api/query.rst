@@ -1,5 +1,5 @@
 Query Module
 ============
 
-.. automodule:: box2d.query
+.. automodule:: fluidfun.query
    :members:

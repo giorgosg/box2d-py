@@ -1,17 +1,17 @@
 World Module
 ============
 
-.. automodule:: box2d.world
+.. automodule:: fluidfun.world
    :members:
 
 Events
 ------
 
-.. automodule:: box2d.events
+.. automodule:: fluidfun.events
    :members:
 
 Character Movement
 ------------------
 
-.. automodule:: box2d.mover
+.. automodule:: fluidfun.mover
    :members:

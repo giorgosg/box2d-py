@@ -9,7 +9,7 @@ them -- and nothing noticed, because nothing raised.
 
 import pytest
 
-from box2d import World
+from fluidfun import World
 
 
 @pytest.fixture

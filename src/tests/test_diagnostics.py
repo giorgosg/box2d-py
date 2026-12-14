@@ -16,9 +16,9 @@ from dataclasses import fields
 
 import pytest
 
-from box2d import Capacity, Profile, World
-from box2d._box2d import ffi, lib
-from box2d.diagnostics import (
+from fluidfun import Capacity, Profile, World
+from fluidfun._box2d import ffi, lib
+from fluidfun.diagnostics import (
     MAX_ARENA_BYTE_COUNT,
     MAX_CAPACITY_COUNT,
     _CAPACITY_FIELDS,
@@ -152,7 +152,7 @@ def test_counters_track_contacts(world):
 
 
 def test_counters_track_joints(world):
-    from box2d import RevoluteJointDef
+    from fluidfun import RevoluteJointDef
 
     ground = world.add_body(position=(0, 0))
     arm = world.add_body(body_type="dynamic", position=(1, 0))

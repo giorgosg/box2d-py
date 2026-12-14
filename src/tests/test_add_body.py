@@ -11,8 +11,8 @@ import math
 
 import pytest
 
-from box2d import World, Vec2, BodyType
-from box2d.dataclasses import BodyDef
+from fluidfun import World, Vec2, BodyType
+from fluidfun.dataclasses import BodyDef
 
 
 @pytest.fixture
@@ -119,7 +119,7 @@ def test_user_data_defaults_to_none(world):
 
 def test_body_def_is_not_mutated(world):
     """A definition must be reusable; creation used to clobber its user_data."""
-    from box2d.body import Body
+    from fluidfun.body import Body
 
     body_def = BodyDef(user_data="mine")
     first = Body(world, body_def)
@@ -214,7 +214,7 @@ def test_stray_set_type_property_is_gone(world):
 
 def test_add_body_and_type_setter_share_one_resolver(world):
     """Both paths must accept the same spellings and reject the same ones."""
-    from box2d.body import Body
+    from fluidfun.body import Body
 
     assert Body.resolve_type("dynamic") == Body.resolve_type(BodyType.DYNAMIC)
     with pytest.raises(ValueError, match="Invalid body type"):
@@ -258,8 +258,8 @@ def test_add_body_accepts_every_body_def_field():
     import inspect
     from dataclasses import fields
 
-    from box2d import World
-    from box2d.dataclasses import BodyDef
+    from fluidfun import World
+    from fluidfun.dataclasses import BodyDef
 
     accepted = set(inspect.signature(World.add_body).parameters) - {"self"}
     defined = {field.name for field in fields(BodyDef)}
@@ -280,8 +280,8 @@ def test_body_builder_can_set_every_body_def_field():
     """
     from dataclasses import fields
 
-    from box2d.body import BodyBuilder
-    from box2d.dataclasses import BodyDef
+    from fluidfun.body import BodyBuilder
+    from fluidfun.dataclasses import BodyDef
 
     methods = {name for name in dir(BodyBuilder) if not name.startswith("_")}
     # The builder names a few things for how they read in a chain.
@@ -302,7 +302,7 @@ def test_body_builder_can_set_every_body_def_field():
 
 def test_builder_fields_reach_the_body():
     """Setting them must actually take effect, not just be accepted."""
-    from box2d import World
+    from fluidfun import World
 
     world = World()
     body = (

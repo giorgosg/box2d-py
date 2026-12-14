@@ -11,8 +11,8 @@ import math
 
 import pytest
 
-from box2d import RevoluteJointDef, World
-from box2d._box2d import lib
+from fluidfun import RevoluteJointDef, World
+from fluidfun._box2d import lib
 
 
 @pytest.fixture

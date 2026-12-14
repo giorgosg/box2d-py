@@ -19,12 +19,12 @@ them, so they cost nothing for the shapes that do not.
 ======================================================  ==================================================  ======================================
 Callback                                                Called as                                           For shapes made with
 ======================================================  ==================================================  ======================================
-:attr:`~box2d.world.World.custom_filter`                ``fn(shape_a, shape_b)``, returning a bool          ``enable_custom_filtering``, on either
-:attr:`~box2d.world.World.pre_solve`                    ``fn(shape_a, shape_b, manifold)``                  ``enable_pre_solve_events``
-:attr:`~box2d.world.World.pre_continuous`               ``fn(shape_a, shape_b, point, normal)``, a bool     ``enable_pre_solve_events``
-:attr:`~box2d.world.World.friction_mixer`               ``fn(friction_a, material_a, friction_b,            every shape
+:attr:`~fluidfun.world.World.custom_filter`             ``fn(shape_a, shape_b)``, returning a bool          ``enable_custom_filtering``, on either
+:attr:`~fluidfun.world.World.pre_solve`                 ``fn(shape_a, shape_b, manifold)``                  ``enable_pre_solve_events``
+:attr:`~fluidfun.world.World.pre_continuous`            ``fn(shape_a, shape_b, point, normal)``, a bool     ``enable_pre_solve_events``
+:attr:`~fluidfun.world.World.friction_mixer`            ``fn(friction_a, material_a, friction_b,            every shape
                                                         material_b)``, returning a float
-:attr:`~box2d.world.World.restitution_mixer`            ``fn(restitution_a, material_a, restitution_b,      every shape
+:attr:`~fluidfun.world.World.restitution_mixer`         ``fn(restitution_a, material_a, restitution_b,      every shape
                                                         material_b)``, returning a float
 ======================================================  ==================================================  ======================================
 
@@ -35,7 +35,7 @@ collision allowed, the contact left as it was, the default mixing.
 Custom filtering
 ----------------
 
-:attr:`~box2d.world.World.custom_filter` decides, for a pair of shapes, what
+:attr:`~fluidfun.world.World.custom_filter` decides, for a pair of shapes, what
 categories and masks cannot: return False and the two do not collide. It is
 consulted only when at least one of the two shapes has
 ``enable_custom_filtering``. Box2D's broad phase asks it about a pair of
@@ -48,7 +48,7 @@ sensor. Here a ghost falls through the ground:
 
 .. code-block:: python
 
-    >>> from box2d import World
+    >>> from fluidfun import World
     >>> world = World()
     >>> ground = world.new_body().static().box(20, 1).build()
     >>> ghost = (
@@ -66,9 +66,9 @@ sensor. Here a ghost falls through the ground:
 Pre-solve and one-way platforms
 -------------------------------
 
-:attr:`~box2d.world.World.pre_solve` is called on each contact of a shape with
+:attr:`~fluidfun.world.World.pre_solve` is called on each contact of a shape with
 ``enable_pre_solve_events``, every step, after Box2D has worked out its
-:class:`~box2d.dataclasses.Manifold` and before the solver uses it. The
+:class:`~fluidfun.dataclasses.Manifold` and before the solver uses it. The
 callback may change the manifold, and box2d-py writes it back: emptying its
 ``points`` disables the contact for that step. Box2D calls it only for awake
 dynamic bodies, never for sensors, and the manifold's impulses are not reliable
@@ -79,7 +79,7 @@ when the other body is above it. The normal points from ``shape_a`` to
 ``shape_b``, so which way is up depends on which of the two is the platform.
 
 A body fast enough to pass through the platform in one step needs
-:attr:`~box2d.world.World.pre_continuous` as well. Continuous collision stops
+:attr:`~fluidfun.world.World.pre_continuous` as well. Continuous collision stops
 such a body at the first surface it would pass through, before any contact
 exists for pre-solve to see; ``pre_continuous`` is called then, and returning
 False lets the body carry on through. Both are asked for by the same flag.
@@ -120,10 +120,10 @@ Mixing friction and restitution
 A contact's friction and restitution come from its two shapes'. By default
 Box2D takes the geometric mean of the frictions, ``sqrt(friction_a *
 friction_b)``, and the larger of the restitutions.
-:attr:`~box2d.world.World.friction_mixer` and
-:attr:`~box2d.world.World.restitution_mixer` replace those rules, given each
+:attr:`~fluidfun.world.World.friction_mixer` and
+:attr:`~fluidfun.world.World.restitution_mixer` replace those rules, given each
 shape's value and its material id: the ``user_material`` of the
-:class:`~box2d.material.SurfaceMaterial` it was made with, 0 by default, which
+:class:`~fluidfun.material.SurfaceMaterial` it was made with, 0 by default, which
 the ``user_material=`` keyword sets on its own. A material id is what makes a
 rule like "nothing grips ice" possible:
 
@@ -159,7 +159,7 @@ What a callback may do
 A callback runs while Box2D is in the middle of the step, with the world
 locked, and Box2D's own advice is not to change the world from one. So a
 callback should look, decide and return, and leave every change to after
-:meth:`~box2d.world.World.step` returns, as :doc:`lifetime` describes.
+:meth:`~fluidfun.world.World.step` returns, as :doc:`lifetime` describes.
 
 box2d-py enforces the clearest cases: creating or destroying anything, or
 stepping the world, raises :class:`RuntimeError` inside a callback. The rest it
@@ -191,24 +191,24 @@ Threads
 
 A world steps on one thread unless it is made with more:
 ``World(threads=4)`` gives it a pool of its own, which counts the thread that
-calls :meth:`~box2d.world.World.step` as one of the four and is stopped when
+calls :meth:`~fluidfun.world.World.step` as one of the four and is stopped when
 the world is destroyed. Worlds do not share threads. Box2D does best on
 performance cores that share one L3 cache, and notes that efficiency cores and
 hyper-threading add little and can even slow it down.
 
-:data:`~box2d.world.HAS_THREADS` says whether this build can use threads at
+:data:`~fluidfun.world.HAS_THREADS` says whether this build can use threads at
 all. It is False under WebAssembly, where Box2D is built without them, and
 asking for more than one thread there raises :class:`RuntimeError`. So a
 program meant to run everywhere asks conditionally:
 
 .. code-block:: python
 
-    from box2d import HAS_THREADS
+    from fluidfun import HAS_THREADS
 
     threads = 4 if HAS_THREADS else 1
 
-:attr:`~box2d.world.World.threads` is fixed for the world's life.
-:attr:`~box2d.world.World.worker_count`, the number of pieces Box2D splits a
+:attr:`~fluidfun.world.World.threads` is fixed for the world's life.
+:attr:`~fluidfun.world.World.worker_count`, the number of pieces Box2D splits a
 step's work into, starts equal to it and can be changed, but the pool keeps
 the size it was made with.
 
@@ -229,7 +229,7 @@ Determinism
 
 Box2D is designed to be deterministic: given the same world, built in the same
 order, and the same steps, it produces the same result whatever the number of
-threads, and, Box2D says, across platforms. :attr:`~box2d.world.World.state_hash`
+threads, and, Box2D says, across platforms. :attr:`~fluidfun.world.World.state_hash`
 is a hash of the simulation's state, so two worlds that are meant to agree,
 such as two peers in a networked game, can check that they do. Here the same
 pile settles identically on one thread and on four:

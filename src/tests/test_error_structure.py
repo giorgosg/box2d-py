@@ -14,8 +14,8 @@ import re
 
 import pytest
 
-import box2d
-from box2d import (
+import fluidfun
+from fluidfun import (
     BodyDef,
     CircleDef,
     InvalidInputError,
@@ -23,11 +23,11 @@ from box2d import (
     Vec2,
     World,
 )
-from box2d._box2d import ffi, lib as raw_lib
-from box2d.dataclasses import MassData
-from box2d._checked import _on_log, _pending, _raise_pending
-from box2d._failed_check import _PARAMETER, _struct_name, describe
-from box2d.defdata import _structs
+from fluidfun._box2d import ffi, lib as raw_lib
+from fluidfun.dataclasses import MassData
+from fluidfun._checked import _on_log, _pending, _raise_pending
+from fluidfun._failed_check import _PARAMETER, _struct_name, describe
+from fluidfun.defdata import _structs
 
 NAN = math.nan
 
@@ -319,11 +319,11 @@ OVER_SEVERAL = re.compile(
 
 #: What each validator looks at, by the definition with those fields.
 VALIDATED = {
-    "b2IsValidMaterial": box2d.SurfaceMaterial,
-    "b2IsValidCircle": box2d.CircleDef,
-    "b2IsValidCapsule": box2d.CapsuleDef,
-    "b2IsValidSegment": box2d.SegmentDef,
-    "b2IsValidPolygon": box2d.PolygonDef,
+    "b2IsValidMaterial": fluidfun.SurfaceMaterial,
+    "b2IsValidCircle": fluidfun.CircleDef,
+    "b2IsValidCapsule": fluidfun.CapsuleDef,
+    "b2IsValidSegment": fluidfun.SegmentDef,
+    "b2IsValidPolygon": fluidfun.PolygonDef,
 }
 
 #: Fields validators look at which no definition sets, or which Box2D works
@@ -394,7 +394,7 @@ def definition_of(function):
 
 
 def python_class(function):
-    return getattr(box2d, function[2:].partition("_")[0], None)
+    return getattr(fluidfun, function[2:].partition("_")[0], None)
 
 
 def names_of(owner):
@@ -462,7 +462,7 @@ def test_every_argument_check_has_an_answer(function, parameters, condition):
 @needs_source
 @pytest.mark.parametrize(
     "validator, table",
-    [("b2IsValidJointDef", box2d.DistanceJointDef), *VALIDATED.items()],
+    [("b2IsValidJointDef", fluidfun.DistanceJointDef), *VALIDATED.items()],
 )
 def test_every_field_a_validator_looks_at_is_in_a_table(validator, table):
     found = {}

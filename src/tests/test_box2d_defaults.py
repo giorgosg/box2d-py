@@ -14,11 +14,11 @@ import math
 
 import pytest
 
-from box2d import DistanceJointDef, SurfaceMaterial, World, WheelJointDef
-from box2d.dataclasses import BodyDef
-from box2d.shapedef import ChainDef, ShapeDef
-from box2d._box2d import ffi, lib
-from box2d.joint import DistanceJoint, WheelJoint
+from fluidfun import DistanceJointDef, SurfaceMaterial, World, WheelJointDef
+from fluidfun.dataclasses import BodyDef
+from fluidfun.shapedef import ChainDef, ShapeDef
+from fluidfun._box2d import ffi, lib
+from fluidfun.joint import DistanceJoint, WheelJoint
 
 
 def _differences(ours, theirs, skip=(), path=""):
@@ -33,15 +33,15 @@ def _differences(ours, theirs, skip=(), path=""):
         where = f"{path}{name}"
         if where in skip:
             continue
-        mine, box2d = getattr(ours, name), getattr(theirs, name)
+        mine, fluidfun = getattr(ours, name), getattr(theirs, name)
         kind = field.type.kind
         if kind == "struct":
-            found += _differences(mine, box2d, skip, f"{where}.")
+            found += _differences(mine, fluidfun, skip, f"{where}.")
         elif kind in ("primitive", "enum"):
             both_nan = (
-                isinstance(mine, float) and math.isnan(mine) and math.isnan(box2d)
+                isinstance(mine, float) and math.isnan(mine) and math.isnan(fluidfun)
             )
-            if mine != box2d and not both_nan:
+            if mine != fluidfun and not both_nan:
                 found.append(where)
     return found
 
@@ -136,7 +136,7 @@ def test_a_joint_left_to_its_defaults_gets_box2d_s(world, three_apart, name):
 
 def test_every_joint_with_a_box2d_definition_is_compared():
     """A joint added later is compared too, once it is listed above."""
-    import box2d.joint as joint_module
+    import fluidfun.joint as joint_module
 
     with_definitions = {
         name
@@ -149,15 +149,15 @@ def test_every_joint_with_a_box2d_definition_is_compared():
 
 
 def test_a_wheel_joint_is_sprung_as_box2d_s_is(world, three_apart):
-    box2d = lib.b2DefaultWheelJointDef()
+    fluidfun = lib.b2DefaultWheelJointDef()
     for joint in (
         world.add_wheel_joint(*three_apart),
         world.add_joint(WheelJointDef(*three_apart)),
         WheelJoint(world, *three_apart, (0, 0), (0, 0), axis=(1, 0)),
     ):
         assert joint.enable_spring is True
-        assert joint.spring_hertz == pytest.approx(box2d.hertz) == 1.0
-        assert joint.spring_damping_ratio == pytest.approx(box2d.dampingRatio)
+        assert joint.spring_hertz == pytest.approx(fluidfun.hertz) == 1.0
+        assert joint.spring_damping_ratio == pytest.approx(fluidfun.dampingRatio)
         assert joint.spring_damping_ratio == pytest.approx(0.7)
 
 
@@ -188,19 +188,19 @@ def test_a_body_definition_left_to_its_defaults_is_box2d_s():
 
 
 def test_a_body_made_with_no_arguments_is_box2d_s_default(world):
-    box2d = lib.b2DefaultBodyDef()
-    assert box2d.type == lib.b2_staticBody
+    fluidfun = lib.b2DefaultBodyDef()
+    assert fluidfun.type == lib.b2_staticBody
     assert world.add_body().type == "static"
 
     # A static body is never awake, so the rest are read from a dynamic one.
     body = world.add_body(body_type="dynamic")
-    assert body.gravity_scale == box2d.gravityScale
-    assert body.sleep_threshold == pytest.approx(box2d.sleepThreshold)
-    assert body.safety_factor == pytest.approx(box2d.safetyFactor)
-    assert body.enable_sleeping == box2d.enableSleep
-    assert body.awake == box2d.isAwake
-    assert body.enabled == box2d.isEnabled
-    assert body.is_bullet == box2d.isBullet
+    assert body.gravity_scale == fluidfun.gravityScale
+    assert body.sleep_threshold == pytest.approx(fluidfun.sleepThreshold)
+    assert body.safety_factor == pytest.approx(fluidfun.safetyFactor)
+    assert body.enable_sleeping == fluidfun.enableSleep
+    assert body.awake == fluidfun.isAwake
+    assert body.enabled == fluidfun.isEnabled
+    assert body.is_bullet == fluidfun.isBullet
 
 
 # --- worlds ------------------------------------------------------------------
@@ -244,14 +244,14 @@ def test_every_world_setting_is_compared():
 
 
 def test_a_world_made_with_no_arguments_has_box2d_s_settings():
-    box2d = lib.b2DefaultWorldDef()
+    fluidfun = lib.b2DefaultWorldDef()
     world = World()
     try:
-        assert world.gravity == (box2d.gravity.x, box2d.gravity.y)
-        assert world.worker_count == max(box2d.workerCount, 1)
+        assert world.gravity == (fluidfun.gravity.x, fluidfun.gravity.y)
+        assert world.worker_count == max(fluidfun.workerCount, 1)
         for field, setting in _WORLD_SETTINGS.items():
             ours = getattr(world, setting)
-            assert ours == pytest.approx(getattr(box2d, field)), setting
+            assert ours == pytest.approx(getattr(fluidfun, field)), setting
     finally:
         world.destroy()
 
@@ -328,7 +328,7 @@ def test_a_shape_definition_left_to_its_defaults_is_box2d_s():
 
 
 def test_a_shape_made_with_no_settings_has_box2d_s(world):
-    box2d = lib.b2DefaultShapeDef()
+    fluidfun = lib.b2DefaultShapeDef()
     body = world.new_body().dynamic().build()
     for shape in (
         body.add_circle(0.5),
@@ -337,21 +337,21 @@ def test_a_shape_made_with_no_settings_has_box2d_s(world):
         body.add_polygon([(0, 0), (1, 0), (0, 1)]),
         body.add_segment((0, 0), (1, 0)),
     ):
-        assert shape.friction == pytest.approx(box2d.material.friction)
-        assert shape.restitution == box2d.material.restitution
-        assert shape.rolling_resistance == box2d.material.rollingResistance
-        assert shape.tangent_speed == box2d.material.tangentSpeed
-        assert shape.user_material == box2d.material.userMaterialId
-        assert shape.density == box2d.density
-        assert shape.is_sensor == box2d.isSensor
-        assert shape.enable_sensor_events == box2d.enableSensorEvents
-        assert shape.enable_contact_events == box2d.enableContactEvents
-        assert shape.enable_hit_events == box2d.enableHitEvents
-        assert shape.enable_pre_solve_events == box2d.enablePreSolveEvents
+        assert shape.friction == pytest.approx(fluidfun.material.friction)
+        assert shape.restitution == fluidfun.material.restitution
+        assert shape.rolling_resistance == fluidfun.material.rollingResistance
+        assert shape.tangent_speed == fluidfun.material.tangentSpeed
+        assert shape.user_material == fluidfun.material.userMaterialId
+        assert shape.density == fluidfun.density
+        assert shape.is_sensor == fluidfun.isSensor
+        assert shape.enable_sensor_events == fluidfun.enableSensorEvents
+        assert shape.enable_contact_events == fluidfun.enableContactEvents
+        assert shape.enable_hit_events == fluidfun.enableHitEvents
+        assert shape.enable_pre_solve_events == fluidfun.enablePreSolveEvents
         filter = shape.filter
-        assert filter.category == box2d.filter.categoryBits
-        assert filter.mask == box2d.filter.maskBits
-        assert filter.group == box2d.filter.groupIndex
+        assert filter.category == fluidfun.filter.categoryBits
+        assert filter.mask == fluidfun.filter.maskBits
+        assert filter.group == fluidfun.filter.groupIndex
 
 
 #: A chain's fields that hold what the call supplies: its points.
@@ -370,11 +370,11 @@ _CHAIN_DIFFERENCES = {
 
 def test_a_chain_definition_left_to_its_defaults_is_box2d_s():
     ours = ChainDef([(0, 0), (1, 0), (2, 0)]).b2ChainDef
-    box2d = lib.b2DefaultChainDef()
-    differences = _differences(ours, box2d, _CHAIN_FROM_THE_CALL)
+    fluidfun = lib.b2DefaultChainDef()
+    differences = _differences(ours, fluidfun, _CHAIN_FROM_THE_CALL)
     assert set(differences) == _CHAIN_DIFFERENCES
-    assert ours.materialCount == box2d.materialCount == 1
-    assert _differences(ours.materials[0], box2d.materials[0]) == []
+    assert ours.materialCount == fluidfun.materialCount == 1
+    assert _differences(ours.materials[0], fluidfun.materials[0]) == []
 
 
 def test_a_chain_made_with_no_settings_has_box2d_s(world):
@@ -383,8 +383,8 @@ def test_a_chain_made_with_no_settings_has_box2d_s(world):
     Chain.create made a new SurfaceMaterial for every chain, so each chain's
     segments carried an id of their own -- 1, 2, 3 -- rather than Box2D's 0.
     """
-    box2d = lib.b2DefaultChainDef()
-    material, filter = box2d.materials[0], box2d.filter
+    fluidfun = lib.b2DefaultChainDef()
+    material, filter = fluidfun.materials[0], fluidfun.filter
     body = world.new_body().static().build()
     built = world.new_body().static().chain([(0, 1), (1, 1), (2, 1)]).build().chains[0]
     for chain in (body.add_chain([(0, 0), (1, 0), (2, 0)]), built):
@@ -394,7 +394,7 @@ def test_a_chain_made_with_no_settings_has_box2d_s(world):
             assert segment.restitution == material.restitution
             assert segment.rolling_resistance == material.rollingResistance
             assert segment.tangent_speed == material.tangentSpeed
-            assert segment.enable_sensor_events == box2d.enableSensorEvents
+            assert segment.enable_sensor_events == fluidfun.enableSensorEvents
             assert segment.filter.category == filter.categoryBits
             assert segment.filter.mask == filter.maskBits
             assert segment.filter.group == filter.groupIndex
@@ -402,10 +402,10 @@ def test_a_chain_made_with_no_settings_has_box2d_s(world):
 
 def test_a_chain_given_one_material_field_keeps_box2d_s_others(world):
     chain = world.new_body().static().build().add_chain([(0, 0), (1, 0)], friction=0.1)
-    box2d = lib.b2DefaultChainDef().materials[0]
+    fluidfun = lib.b2DefaultChainDef().materials[0]
     segment = chain.segments[0]
     assert segment.friction == pytest.approx(0.1)
-    assert segment.restitution == box2d.restitution
+    assert segment.restitution == fluidfun.restitution
 
 
 def test_a_differing_enum_field_is_found():

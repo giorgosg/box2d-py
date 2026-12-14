@@ -10,8 +10,8 @@ import copy
 
 import pytest
 
-from box2d import HAS_THREADS, Vec2, World
-from box2d_testbed import tb_events  # noqa: F401  (registers the scenarios)
+from fluidfun import HAS_THREADS, Vec2, World
+from fluidfun_testbed import tb_events  # noqa: F401  (registers the scenarios)
 from testbed_scenarios import HERTZ, dynamic_bodies, run, scenario
 
 

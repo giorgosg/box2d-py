@@ -15,8 +15,8 @@ import math
 
 import pytest
 
-from box2d import AABB, MAX_PROXY_POINTS, ShapeProxy, Vec2, World
-from box2d._checked import ffi, lib
+from fluidfun import AABB, MAX_PROXY_POINTS, ShapeProxy, Vec2, World
+from fluidfun._checked import ffi, lib
 
 
 @pytest.fixture
@@ -130,7 +130,7 @@ def test_max_results_holds_across_body_types(world):
 def test_an_error_stops_every_tree_not_only_the_one_it_was_in(world, monkeypatch):
     """The same three trees: a lookup that fails has to stop the whole query,
     or each later tree would fail again and add an error of its own."""
-    from box2d.world import make_overlap_callback
+    from fluidfun.world import make_overlap_callback
 
     for body_type in ("static", "kinematic", "dynamic"):
         world.add_body(body_type=body_type).add_circle(radius=0.4)
@@ -260,7 +260,7 @@ def test_cast_shape_reports_initial_overlap_at_fraction_zero(world, ground):
 
 
 def test_cast_shape_respects_the_filter(world):
-    from box2d import CollisionFilter
+    from fluidfun import CollisionFilter
 
     body = world.add_body(position=(0, 0))
     body.add_box(10, 1, filter=CollisionFilter(category=0b0010))

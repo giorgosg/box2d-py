@@ -29,7 +29,7 @@ def run_frames(frame_count, on_frame=None):
     Returns:
         int: the number of frames actually rendered.
     """
-    import box2d_testbed.testbed as tb
+    import fluidfun_testbed.testbed as tb
 
     app = tb.TestbedApp()
     runner = app.runner_params
@@ -63,8 +63,8 @@ def test_the_testbed_renders_several_scenarios():
     Every scenario draws different primitives, so this reaches paths a
     single scenario never touches -- chains, capsules, joints and text.
     """
-    from box2d_testbed.base_test import BaseTest
-    from box2d_testbed.testbed_state import state
+    from fluidfun_testbed.base_test import BaseTest
+    from fluidfun_testbed.testbed_state import state
 
     ordered = [
         test_cls
@@ -87,7 +87,7 @@ def test_the_testbed_renders_several_scenarios():
 @needs_display
 def test_every_debug_draw_flag_renders():
     """Turn every overlay on and draw with them, which the GL layer must survive."""
-    from box2d_testbed.testbed_state import state
+    from fluidfun_testbed.testbed_state import state
 
     def enable_everything(app, frame):
         if frame == 5:

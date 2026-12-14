@@ -9,8 +9,8 @@ properties for the individual components.
 
 import pytest
 
-from box2d import AABB, World, Vec2, DestroyedError
-from box2d.shapedef import CircleDef, CapsuleDef, SegmentDef, PolygonDef
+from fluidfun import AABB, World, Vec2, DestroyedError
+from fluidfun.shapedef import CircleDef, CapsuleDef, SegmentDef, PolygonDef
 
 
 @pytest.fixture
@@ -241,7 +241,7 @@ def test_surface_properties_are_settable_live(body):
 
 
 def test_surface_material_round_trips(body):
-    from box2d.material import SurfaceMaterial
+    from fluidfun.material import SurfaceMaterial
 
     shape = body.add_circle(radius=1.0)
     shape.surface_material = SurfaceMaterial(

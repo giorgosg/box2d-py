@@ -8,8 +8,8 @@ does the wrong thing passes both, which is how unticking the Motor Joint's
 
 import pytest
 
-from box2d import World
-from box2d_testbed import tb_joints  # noqa: F401  (registers the scenarios)
+from fluidfun import World
+from fluidfun_testbed import tb_joints  # noqa: F401  (registers the scenarios)
 from testbed_scenarios import (
     HERTZ,
     assert_view_takes_in_moving_bodies,

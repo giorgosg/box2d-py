@@ -13,14 +13,14 @@ window of example scenarios to run and edit, and to write your own in.
 ## Installation
 
 ```bash
-pip install --pre box2d-python
+pip install --pre fluidfun-python
 ```
 
-The testbed is a package of its own, `box2d-testbed`, which the `testbed` extra
+The testbed is a package of its own, `fluidfun-testbed`, which the `testbed` extra
 installs:
 
 ```bash
-pip install --pre "box2d-python[testbed]"
+pip install --pre "fluidfun-python[testbed]"
 ```
 
 `--pre` is there while the release is a candidate, 3.2.0rc1. Wheels are built
@@ -29,8 +29,8 @@ installs from git instead, building Box2D from source with git, a C compiler
 and CMake 3.22 or newer:
 
 ```bash
-pip install "box2d-python @ git+https://github.com/giorgosg/box2d-py.git" \
-  "box2d-testbed @ git+https://github.com/giorgosg/box2d-py.git#subdirectory=testbed"
+pip install "fluidfun-python @ git+https://github.com/giorgosg/box2d-py.git" \
+  "fluidfun-testbed @ git+https://github.com/giorgosg/box2d-py.git#subdirectory=testbed"
 ```
 
 The 0.1.x releases on PyPI predate the Box2D v3.2 port and have a different
@@ -43,7 +43,7 @@ versions are numbered.
 ## Example usage
 
 ```python
-from box2d import World
+from fluidfun import World
 
 # Create physics world
 world = World(gravity=(0, -9.81))
@@ -60,7 +60,7 @@ print(round(bodies[0].position.y, 2))  # -4.25
 ```
 
 Box2D checks what it is given. An argument it rejects raises
-`box2d.InvalidInputError`, a `ValueError`, from the call that passed it --
+`fluidfun.InvalidInputError`, a `ValueError`, from the call that passed it --
 naming the Box2D function and the check that failed -- and leaves the world as
 it was:
 
@@ -69,11 +69,11 @@ it was:
 >>> body.add_circle(radius=0.5, density=-1)
 Traceback (most recent call last):
   ...
-box2d.InvalidInputError: b2CreateCircleShape rejected its input: b2IsValidFloat( def->density ) && def->density >= 0.0f (in b2CreateShape)
+fluidfun.InvalidInputError: b2CreateCircleShape rejected its input: b2IsValidFloat( def->density ) && def->density >= 0.0f (in b2CreateShape)
 ```
 
 Box2D's other diagnostics, such as a body going unstable, are logged to the
-`box2d` logger.
+`fluidfun` logger.
 
 The [quickstart](https://box2d-py.readthedocs.io/en/latest/getting_started/quickstart.html)
 builds a first scene step by step, and the
@@ -82,7 +82,7 @@ builds a first scene step by step, and the
 ## The testbed
 
 ```bash
-box2d-testbed
+fluidfun-testbed
 ```
 
 A window of scenarios, each showing one part of Box2D running live, with its
@@ -99,7 +99,7 @@ A scenario is a class, and declaring it registers it under the category and
 name it gives:
 
 ```python
-from box2d_testbed.base_test import BaseTest, UI
+from fluidfun_testbed.base_test import BaseTest, UI
 
 
 class Drop(BaseTest, category="Bodies", name="Drop"):
@@ -165,9 +165,9 @@ building and serving it.
 3.2.0rc1 is the first release of these bindings for Box2D v3.2, and a release
 candidate: the API may still change before 3.2.0.
 
-Built against Box2D's v3.2.0 release (`box2d.BOX2D_VERSION`); the `box2d`
+Built against Box2D's v3.2.0 release (`fluidfun.BOX2D_VERSION`); the `fluidfun`
 submodule is pinned to that tag. The binding's own version is
-`box2d.__version__`.
+`fluidfun.__version__`.
 
 Bound and covered by tests on Linux, macOS and Windows for Python 3.12, 3.13
 and 3.14, and in WebAssembly:

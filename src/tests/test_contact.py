@@ -14,8 +14,8 @@ empty contact list, so no manifold point was ever built.
 
 import pytest
 
-from box2d import Contact, Vec2, World
-from box2d.dataclasses import ContactData, Manifold, ManifoldPoint
+from fluidfun import Contact, Vec2, World
+from fluidfun.dataclasses import ContactData, Manifold, ManifoldPoint
 
 
 @pytest.fixture

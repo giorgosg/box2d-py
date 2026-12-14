@@ -17,7 +17,7 @@ to make instead:
 
 .. code-block:: python
 
-    >>> from box2d import Body, Circle, World
+    >>> from fluidfun import Body, Circle, World
     >>> class Ball(Body):
     ...     def kick(self):
     ...         self.apply_linear_impulse((1, 0))
@@ -66,11 +66,11 @@ The same extras on every kind
 -----------------------------
 
 To give every shape, or every joint, the same methods, write them once as a
-mixin and let :func:`~box2d.world.classes_with` make a subclass of each kind:
+mixin and let :func:`~fluidfun.world.classes_with` make a subclass of each kind:
 
 .. code-block:: python
 
-    >>> from box2d import Shape, classes_with
+    >>> from fluidfun import Shape, classes_with
     >>> class Glowing:
     ...     glow = 0.0
     ...     def light_up(self):
@@ -88,8 +88,8 @@ Body: Ball}``.
 Hearing of what is made and destroyed
 -------------------------------------
 
-:meth:`~box2d.world.World.object_created` and
-:meth:`~box2d.world.World.object_destroyed` do nothing until a subclass
+:meth:`~fluidfun.world.World.object_created` and
+:meth:`~fluidfun.world.World.object_destroyed` do nothing until a subclass
 overrides them:
 
 .. code-block:: python

@@ -12,8 +12,8 @@ import math
 
 import pytest
 
-from box2d import ShapeProxy, Vec2
-from box2d_testbed import tb_benchmark  # noqa: F401  (registers the scenarios)
+from fluidfun import ShapeProxy, Vec2
+from fluidfun_testbed import tb_benchmark  # noqa: F401  (registers the scenarios)
 from testbed_scenarios import (
     HERTZ,
     assert_view_takes_in_moving_bodies,

@@ -7,7 +7,7 @@ were not, so there was no way to learn that two things had hit each other.
 
 import pytest
 
-from box2d import (
+from fluidfun import (
     ContactBeginEvent,
     ContactEndEvent,
     ContactEvents,

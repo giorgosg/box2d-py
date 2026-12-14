@@ -12,7 +12,7 @@ This file:
 
 import pytest
 
-from box2d.collision_filter import (
+from fluidfun.collision_filter import (
     CollisionFilter,
     CollisionCategoryRegistry,
 )

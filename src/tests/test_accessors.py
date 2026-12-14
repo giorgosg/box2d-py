@@ -8,12 +8,12 @@ could be got wrong, which is how joint anchors ended up rejecting b2Vec2.
 
 import pytest
 
-from box2d import World, DestroyedError, Vec2
-from box2d.accessors import B2Accessor, b2_float, b2_vector
-from box2d.body import Body
-from box2d.joint import RevoluteJoint
-from box2d.lifetime import IdRef
-from box2d.shape import Shape
+from fluidfun import World, DestroyedError, Vec2
+from fluidfun.accessors import B2Accessor, b2_float, b2_vector
+from fluidfun.body import Body
+from fluidfun.joint import RevoluteJoint
+from fluidfun.lifetime import IdRef
+from fluidfun.shape import Shape
 
 
 @pytest.fixture

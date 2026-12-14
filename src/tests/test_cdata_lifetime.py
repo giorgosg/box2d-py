@@ -14,9 +14,9 @@ same size after the structure should have died, and reading what is left.
 
 import pytest
 
-import box2d
-from box2d._box2d import ffi, lib
-from box2d.shapedef import PolygonDef
+import fluidfun
+from fluidfun._box2d import ffi, lib
+from fluidfun.shapedef import PolygonDef
 
 
 def churn(kind="b2Transform", count=3000):
@@ -74,7 +74,7 @@ def test_addressof_does_not_keep_its_argument_alive():
 
 @pytest.fixture
 def body():
-    world = box2d.World()
+    world = fluidfun.World()
     yield world.add_body(position=(0, 0))
     world.destroy()
 
@@ -102,7 +102,7 @@ def test_polygon_geometry_survives_a_hostile_allocator(body, monkeypatch):
 
     polygon = body.add_polygon(vertices=[(-1, -1), (1, -1), (1, 1), (-1, 1)])
     # The module's own name for lib -- the compiled object is read-only.
-    monkeypatch.setattr(box2d.shape, "lib", HostileLib())
+    monkeypatch.setattr(fluidfun.shape, "lib", HostileLib())
     polygon.geometry = PolygonDef([(0, 0), (2, 0), (2, 2)])
 
     assert len(polygon.vertices) == 3
@@ -111,18 +111,18 @@ def test_polygon_geometry_survives_a_hostile_allocator(body, monkeypatch):
 def test_local_anchors_read_back_what_was_set(body):
     """The plain round trip macOS caught, kept as the behavioural check."""
     other = body.world.add_body(position=(5, 0))
-    joint = body.world.add_joint(box2d.RevoluteJointDef(body, other, anchor=(1, 1)))
+    joint = body.world.add_joint(fluidfun.RevoluteJointDef(body, other, anchor=(1, 1)))
 
     joint.local_anchor_a = (3, 1)
-    assert joint.local_anchor_a == box2d.Vec2(3, 1)
+    assert joint.local_anchor_a == fluidfun.Vec2(3, 1)
 
     joint.local_anchor_b = (-1, 0)
-    assert joint.local_anchor_b == box2d.Vec2(-1, 0)
+    assert joint.local_anchor_b == fluidfun.Vec2(-1, 0)
 
 
 def test_getting_a_polygon_does_not_depend_on_box2d_internals():
     """b2Shape_GetPolygon returns by value; the count must come back intact."""
-    world = box2d.World()
+    world = fluidfun.World()
     try:
         body = world.add_body(position=(0, 0))
         shape = body.add_box(width=2, height=2)
@@ -141,7 +141,7 @@ def test_the_binding_never_addresses_a_temporary():
     import pathlib
     import re
 
-    package = pathlib.Path(box2d.__file__).parent
+    package = pathlib.Path(fluidfun.__file__).parent
     # Only a bare local, or an attribute of self. Anything else cannot be told
     # apart from the bug: `polygon_def.b2Polygon` builds a structure on the
     # spot and `self._def` returns one the instance holds, and the two are
@@ -170,7 +170,7 @@ def test_the_binding_never_keeps_a_field_of_a_returned_structure():
     import ast
     import pathlib
 
-    package = pathlib.Path(box2d.__file__).parent
+    package = pathlib.Path(fluidfun.__file__).parent
     offenders = []
 
     for source in sorted(package.glob("*.py")):

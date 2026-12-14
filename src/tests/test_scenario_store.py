@@ -11,7 +11,7 @@ import json
 
 import pytest
 
-from box2d_testbed.scenario_store import (
+from fluidfun_testbed.scenario_store import (
     BuiltinStore,
     BrowserSharedStore,
     ScenarioRef,
@@ -157,7 +157,7 @@ def test_the_scenario_directory_can_be_pointed_somewhere_else(monkeypatch):
     default = user_scenario_dir()
     # The XDG path is only the Linux answer; elsewhere it is the platform's own.
     assert default.name == "scenarios"
-    assert default.parent.name == "box2d-testbed"
+    assert default.parent.name == "fluidfun-testbed"
 
 
 def test_the_template_is_named_after_its_file():
@@ -166,7 +166,7 @@ def test_the_template_is_named_after_its_file():
     assert "class MyRagdoll(" in source
     assert 'name="my_ragdoll"' in source
     # Absolute, because the loader runs a scenario file on its own.
-    assert "from box2d_testbed.base_test import BaseTest, UI" in source
+    assert "from fluidfun_testbed.base_test import BaseTest, UI" in source
     assert "from ." not in source
 
 

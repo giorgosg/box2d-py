@@ -16,19 +16,19 @@ has just finished. Reading does not consume the events, so asking twice
 between steps gives the same answer, but the next step replaces them: read
 them after every step, rather than every few.
 
-=====================  ==============================================  ===============================================
-Events                 Getter                                          Asked for by
-=====================  ==============================================  ===============================================
-Contact begin and end  :meth:`~box2d.world.World.get_contact_events`,  ``enable_contact_events`` on either shape
+=====================  =================================================  ===============================================
+Events                 Getter                                             Asked for by
+=====================  =================================================  ===============================================
+Contact begin and end  :meth:`~fluidfun.world.World.get_contact_events`,  ``enable_contact_events`` on either shape
                        its ``begin`` and ``end``
-Contact hits           :meth:`~box2d.world.World.get_contact_events`,  ``enable_hit_events`` on either shape
+Contact hits           :meth:`~fluidfun.world.World.get_contact_events`,  ``enable_hit_events`` on either shape
                        its ``hit``
-Sensor begin and end   :meth:`~box2d.world.World.get_sensor_events`    ``is_sensor`` on the sensor, and
-                                                                       ``enable_sensor_events`` on both shapes
-Body moves             :meth:`~box2d.world.World.get_body_events`      nothing: every awake body
-Joints under strain    :meth:`~box2d.world.World.get_joint_events`     a joint's ``force_threshold`` or
-                                                                       ``torque_threshold``
-=====================  ==============================================  ===============================================
+Sensor begin and end   :meth:`~fluidfun.world.World.get_sensor_events`    ``is_sensor`` on the sensor, and
+                                                                          ``enable_sensor_events`` on both shapes
+Body moves             :meth:`~fluidfun.world.World.get_body_events`      nothing: every awake body
+Joints under strain    :meth:`~fluidfun.world.World.get_joint_events`     a joint's ``force_threshold`` or
+                                                                          ``torque_threshold``
+=====================  =================================================  ===============================================
 
 The shape flags are keyword arguments wherever a shape is made, and properties
 of the shape afterwards; ``body.enable_contact_events()`` and
@@ -42,7 +42,7 @@ Contacts beginning and ending
 
 A contact begins when two shapes start touching and ends when they stop. Each
 event names the two shapes, ``shape_a`` and ``shape_b``, in no particular
-order, and carries a :class:`~box2d.events.Contact`: a handle on the contact
+order, and carries a :class:`~fluidfun.events.Contact`: a handle on the contact
 itself, which compares equal across steps. So a contact can key a dictionary,
 from its begin event until the end event with an equal handle.
 
@@ -51,7 +51,7 @@ each bounce, until it comes to rest on it:
 
 .. code-block:: python
 
-    >>> from box2d import World
+    >>> from fluidfun import World
     >>> world = World()
     >>> ground = world.new_body().static().box(20, 1).build()
     >>> ball = (
@@ -75,8 +75,8 @@ each bounce, until it comes to rest on it:
 Contact data
 ------------
 
-While the contact lasts, its :attr:`~box2d.events.Contact.data` is a
-:class:`~box2d.dataclasses.ContactData`: its two shapes and its manifold, the
+While the contact lasts, its :attr:`~fluidfun.events.Contact.data` is a
+:class:`~fluidfun.dataclasses.ContactData`: its two shapes and its manifold, the
 contact points and the normal, which points from ``shape_a`` to ``shape_b``.
 The same is available without events, by asking a body or a shape for its
 ``contact_data``:
@@ -92,7 +92,7 @@ The same is available without events, by asking a body or a shape for its
     Vec2(0.0, 1.0)
 
 Box2D can discard a contact at any step, so check
-:attr:`~box2d.events.Contact.is_valid` before reading ``data``, which is None
+:attr:`~fluidfun.events.Contact.is_valid` before reading ``data``, which is None
 once the contact is gone.
 
 Destroyed shapes in events
@@ -117,7 +117,7 @@ Hits
 ----
 
 A hit event reports two shapes coming together faster than the world's
-:attr:`~box2d.world.World.hit_event_threshold`, 1 m/s by default, with the
+:attr:`~fluidfun.world.World.hit_event_threshold`, 1 m/s by default, with the
 point and normal of the impact and the ``approach_speed``. It is the event for
 a sound or a spark on impact, since it says how hard:
 
@@ -138,7 +138,7 @@ Sensors
 
 A sensor shape, made with ``is_sensor=True``, never collides. Instead it
 reports shapes that begin or stop overlapping it, as
-:meth:`~box2d.world.World.get_sensor_events` returns them: each event names
+:meth:`~fluidfun.world.World.get_sensor_events` returns them: each event names
 the ``sensor`` and the ``visitor``. A sensor may sit on a body of any type,
 including a static one, and never reports shapes on its own body. Box2D works
 out sensor overlaps at the end of the step, from where the shapes ended up.
@@ -188,7 +188,7 @@ destroyed shape None, as in contact events:
 Body moves
 ----------
 
-:meth:`~box2d.world.World.get_body_events` lists each body the step
+:meth:`~fluidfun.world.World.get_body_events` lists each body the step
 simulated, which is every body that is awake and not static, with its new
 ``transform``. A sleeping body is left out, so updating what is drawn from it
 is cheaper than reading every body after every step. ``fell_asleep`` is True on a body's last event before it
@@ -216,7 +216,7 @@ Moves into a buffer
 ^^^^^^^^^^^^^^^^^^^
 
 A renderer drawing hundreds of bodies wants their places, not an object per
-body. :meth:`~box2d.world.World.write_moves` writes the same moves into a
+body. :meth:`~fluidfun.world.World.write_moves` writes the same moves into a
 buffer it is given -- a ``bytearray``, a ``memoryview``, an ``array.array``, a
 numpy array -- as packed records, in C. Under Pyodide, with 500 bodies moving,
 that takes about 10 microseconds a frame, where building the events and
@@ -224,23 +224,23 @@ packing them by hand takes about 5 milliseconds (``src/tools/bench_moves.py``
 measures it).
 
 Each record is 24 bytes, little-endian, described by
-:data:`~box2d.records.MOVE_RECORD` so nothing has to hand-code its offsets:
+:data:`~fluidfun.records.MOVE_RECORD` so nothing has to hand-code its offsets:
 
-=======  =====  ==========================================================
+=======  =====  =========================================================================================
 offset   type   field
-=======  =====  ==========================================================
-0        u32    ``key``: the body's :attr:`~box2d.body.Body.key`
+=======  =====  =========================================================================================
+0        u32    ``key``: the body's :attr:`~fluidfun.body.Body.key`
 4        f32    ``x``
 8        f32    ``y``
 12       f32    ``cos``: the rotation, as Box2D keeps it
 16       f32    ``sin``
-20       u32    ``flags``: :attr:`MoveFlags.ASLEEP <box2d.records.MoveFlags.ASLEEP>` if it fell asleep
-=======  =====  ==========================================================
+20       u32    ``flags``: :attr:`MoveFlags.ASLEEP <fluidfun.records.MoveFlags.ASLEEP>` if it fell asleep
+=======  =====  =========================================================================================
 
 .. code-block:: python
 
     >>> import struct
-    >>> from box2d import MOVE_RECORD
+    >>> from fluidfun import MOVE_RECORD
     >>> crate = world.new_body().dynamic().position(0, 3).box(1, 1).build()
     >>> world.step(1 / 60, 4)
     >>> buffer = bytearray(MOVE_RECORD.itemsize * world.move_count)
@@ -252,8 +252,8 @@ offset   type   field
 The key stands in for the body, so the rows need no Python object to be read,
 and can go as they are to a worker or to JavaScript. A program keeps its own
 map from keys to whatever it draws, filled by
-:meth:`~box2d.world.World.object_created` and emptied by
-:meth:`~box2d.world.World.object_destroyed` (see :doc:`own_classes`):
+:meth:`~fluidfun.world.World.object_created` and emptied by
+:meth:`~fluidfun.world.World.object_destroyed` (see :doc:`own_classes`):
 
 - **A key is the body's while it lives.** Once it is destroyed, Box2D gives
   the slot to the next body made, which then has the same key.
@@ -265,9 +265,9 @@ map from keys to whatever it draws, filled by
 
 A buffer too small is not an error: as many records as fit are written, and
 the count returned is how many there are in all, so a caller can grow the
-buffer and call again. :attr:`~box2d.world.World.move_count` gives a size to
+buffer and call again. :attr:`~fluidfun.world.World.move_count` gives a size to
 start from. For the first frame, or after placing bodies by hand,
-:meth:`~box2d.world.World.write_transforms` writes the same record for every
+:meth:`~fluidfun.world.World.write_transforms` writes the same record for every
 body, moved or not, and sets the flag on those asleep.
 
 Joints under strain

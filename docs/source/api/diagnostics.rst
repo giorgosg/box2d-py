@@ -1,11 +1,11 @@
 Diagnostics Module
 ==================
 
-.. automodule:: box2d.diagnostics
+.. automodule:: fluidfun.diagnostics
    :members:
    :exclude-members: Profile
 
-.. autoclass:: box2d.diagnostics.Profile
+.. autoclass:: fluidfun.diagnostics.Profile
    :members:
    :undoc-members:
    :exclude-members: from_b2Profile

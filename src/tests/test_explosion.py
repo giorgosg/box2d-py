@@ -9,7 +9,7 @@ import math
 
 import pytest
 
-from box2d import World
+from fluidfun import World
 
 
 @pytest.fixture
@@ -96,7 +96,7 @@ def test_static_bodies_are_unaffected(world):
 
 def test_explosion_position_is_vector_like(world):
     """It takes a point, so it takes any of the usual spellings."""
-    from box2d import Vec2
+    from fluidfun import Vec2
 
     for position in ((1, 0), [1, 0], Vec2(1, 0)):
         body = world.add_body(body_type="dynamic", position=(2, 0))
@@ -118,7 +118,7 @@ def test_falloff_softens_the_edge(world):
 
 
 def test_mask_limits_what_is_affected(world):
-    from box2d import CollisionFilter
+    from fluidfun import CollisionFilter
 
     shielded = world.add_body(body_type="dynamic", position=(2, 0))
     shielded.add_circle(radius=0.3, filter=CollisionFilter(category=0x0002))

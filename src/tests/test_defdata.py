@@ -14,8 +14,8 @@ import pathlib
 
 import pytest
 
-import box2d
-from box2d import (
+import fluidfun
+from fluidfun import (
     DEFAULTS_VERSION,
     BodyDef,
     BoxDef,
@@ -42,7 +42,7 @@ from box2d import (
     World,
     def_from_dict,
 )
-from box2d.defdata import _rows
+from fluidfun.defdata import _rows
 
 GEOMETRY = [CircleDef, CapsuleDef, SegmentDef, BoxDef, PolygonDef]
 JOINTS = [
@@ -303,7 +303,7 @@ def test_a_kind_must_be_known_and_match():
     ids=repr,
 )
 def test_a_repr_is_code_for_an_equal_definition(definition):
-    namespace = vars(box2d)
+    namespace = vars(fluidfun)
     assert eval(repr(definition), namespace).to_dict() == definition.to_dict()
 
 
@@ -333,7 +333,7 @@ def test_a_body_reads_back_as_its_definition(world):
         lock_rotation=True,
         is_bullet=True,
     )
-    body = box2d.Body(world, made)
+    body = fluidfun.Body(world, made)
     assert body.to_def().to_dict() == made.to_dict()
 
 
@@ -442,10 +442,10 @@ def test_a_chain_segment_points_to_its_chain(world):
 
 
 def test_a_mapped_joint_class_reads_back_as_its_kind():
-    class Hinge(box2d.RevoluteJoint):
+    class Hinge(fluidfun.RevoluteJoint):
         pass
 
-    world = World(classes={box2d.RevoluteJoint: Hinge})
+    world = World(classes={fluidfun.RevoluteJoint: Hinge})
     try:
         a, b = world.add_body(), world.add_body(body_type="dynamic", position=(1, 0))
         assert type(world.add_revolute_joint(a, b).to_def()) is RevoluteJointDef
@@ -473,7 +473,7 @@ def test_the_defaults_are_the_set_defaults_version_names():
 
 @pytest.mark.parametrize("cls", EVERY, ids=lambda cls: cls.__name__)
 def test_every_c_name_is_a_field_of_box2ds_structure(cls):
-    from box2d._box2d import ffi
+    from fluidfun._box2d import ffi
 
     if cls._c_struct is None:
         return
@@ -493,7 +493,7 @@ def test_a_definition_read_back_equals_itself_through_data_and_code(world):
     shape = body.add_circle(1, friction=0.3, filter=CollisionFilter(0x2))
     for definition in (body.to_def(), shape.to_def()):
         assert type(definition).from_dict(definition.to_dict()) == definition
-        assert eval(repr(definition), vars(box2d)) == definition
+        assert eval(repr(definition), vars(fluidfun)) == definition
 
 
 def test_a_field_left_out_equals_its_default():
@@ -595,7 +595,7 @@ def test_add_shape_refuses_what_is_not_a_shape_definition(world):
 
 
 def test_a_body_definition_makes_a_body_the_world_reports():
-    class Ball(box2d.Body):
+    class Ball(fluidfun.Body):
         pass
 
     seen = []
@@ -604,7 +604,7 @@ def test_a_body_definition_makes_a_body_the_world_reports():
         def object_created(self, obj):
             seen.append(obj)
 
-    world = Game(classes={box2d.Body: Ball})
+    world = Game(classes={fluidfun.Body: Ball})
     try:
         body = world.add_body_def(BodyDef(type="dynamic"))
         assert type(body) is Ball and seen == [body]

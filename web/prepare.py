@@ -29,8 +29,8 @@ def stage(wheel: pathlib.Path, stale: str) -> pathlib.Path:
 
 
 def prepare() -> pathlib.Path:
-    binding = stage(newest_wheel("*wasm32.whl"), "box2d_python-*.whl")
-    testbed = stage(newest_wheel("box2d_testbed-*.whl"), "box2d_testbed-*.whl")
+    binding = stage(newest_wheel("*wasm32.whl"), "fluidfun_python-*.whl")
+    testbed = stage(newest_wheel("fluidfun_testbed-*.whl"), "fluidfun_testbed-*.whl")
     (WEB / "build.json").write_text(
         json.dumps({"wheel": binding.name, "testbed": testbed.name}, indent=2) + "\n",
         encoding="utf-8",

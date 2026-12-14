@@ -7,9 +7,9 @@ and goes the wrong way, or off the end of the world, passes both.
 
 import pytest
 
-from box2d import Vec2
-from box2d_testbed.tb_character import Mover
-from box2d_testbed.testbed_state import state
+from fluidfun import Vec2
+from fluidfun_testbed.tb_character import Mover
+from fluidfun_testbed.testbed_state import state
 from testbed_scenarios import HERTZ, press, run, scenario
 
 

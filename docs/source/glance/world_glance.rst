@@ -1,7 +1,7 @@
 World Module at a Glance
 ========================
 
-.. automodule:: box2d.world
+.. automodule:: fluidfun.world
    :noindex:
 
 This page provides a structured overview of the Box2D World class and related components. The World class serves as the foundation of any Box2D simulation:
@@ -48,7 +48,7 @@ See :doc:`/guides/own_classes`.
 * ``world.object_created(obj)`` - Override to hear of each body, shape, chain and joint made
 * ``world.object_destroyed(obj, cause)`` - Override to hear of each one destroyed, children first, while it can still be read
 
-``box2d.classes_with(mixin, base)`` builds a class map putting one mixin into
+``fluidfun.classes_with(mixin, base)`` builds a class map putting one mixin into
 every kind of ``base`` a world makes: every shape, say, or every joint.
 
 Simulation Control
@@ -72,7 +72,7 @@ Body Management
 Joint Creation
 ^^^^^^^^^^^^^^
 
-* ``world.add_joint(joint_def)`` - Create a joint from any definition in ``box2d.jointdef``; the methods below build one and call this
+* ``world.add_joint(joint_def)`` - Create a joint from any definition in ``fluidfun.jointdef``; the methods below build one and call this
 * ``world.add_distance_joint(body_a, body_b, ...)`` - Create a joint keeping bodies at a specific distance
 * ``world.add_revolute_joint(body_a, body_b, ...)`` - Create a hinge-like rotational joint 
 * ``world.add_prismatic_joint(body_a, body_b, ...)`` - Create a joint allowing sliding along an axis
@@ -160,7 +160,7 @@ Creating a world with bodies:
 
 .. code-block:: python
 
-    from box2d import World
+    from fluidfun import World
 
     # Create world with gravity pointing down
     world = World(gravity=(0, -9.8))

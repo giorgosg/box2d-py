@@ -1,12 +1,12 @@
 Joint Module
 ============
 
-.. automodule:: box2d.joint
+.. automodule:: fluidfun.joint
    :members:
 
 
 Joint Definitions
 -----------------
 
-.. automodule:: box2d.jointdef
+.. automodule:: fluidfun.jointdef
    :members:

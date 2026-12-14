@@ -29,7 +29,7 @@ def run_headless(frame_count, on_frame=None, renderer="imgui"):
     from imgui_bundle import hello_imgui, imgui
 
     os.environ["BOX2D_TESTBED_RENDERER"] = renderer
-    import box2d_testbed.testbed as testbed_module
+    import fluidfun_testbed.testbed as testbed_module
 
     app = testbed_module.TestbedApp()
     runner = app.runner_params
@@ -107,8 +107,8 @@ def test_the_gl_renderer_still_needs_a_context():
 def test_scenarios_can_be_switched_headlessly():
     """Every scenario draws different primitives; this reaches paths one
     scenario alone never touches."""
-    from box2d_testbed.base_test import BaseTest
-    from box2d_testbed.testbed_state import state
+    from fluidfun_testbed.base_test import BaseTest
+    from fluidfun_testbed.testbed_state import state
 
     ordered = [
         test_cls
@@ -139,7 +139,7 @@ def test_a_scenarios_status_is_drawn_over_the_view(bare_imgui):
     """
     from types import SimpleNamespace
 
-    from box2d_testbed.testbed import TestbedApp
+    from fluidfun_testbed.testbed import TestbedApp
 
     imgui = bare_imgui
     window_open = False
@@ -180,7 +180,7 @@ def test_the_simulation_window_does_not_scroll(bare_imgui):
     text with the cursor) extended the window's content: the content, and the
     scenario's status with it, moved up out of sight.
     """
-    from box2d_testbed.testbed import SIMULATION_WINDOW_FLAGS
+    from fluidfun_testbed.testbed import SIMULATION_WINDOW_FLAGS
 
     imgui = bare_imgui
     io = imgui.get_io()
@@ -205,7 +205,7 @@ def test_the_simulation_window_does_not_scroll(bare_imgui):
 
 def test_every_overlay_draws_headlessly():
     """All fifteen debug-draw flags at once, through the imgui renderer."""
-    from box2d_testbed.testbed_state import state
+    from fluidfun_testbed.testbed_state import state
 
     def enable_everything(app, frame):
         if frame == 3:
@@ -217,9 +217,9 @@ def test_every_overlay_draws_headlessly():
 
 
 def test_the_renderer_choice_is_honoured():
-    from box2d_testbed.debug_draw_gl import GLDebugDraw
-    from box2d_testbed.debug_draw_imgui import ImGuiDebugDraw
-    from box2d_testbed.testbed import TestbedApp
+    from fluidfun_testbed.debug_draw_gl import GLDebugDraw
+    from fluidfun_testbed.debug_draw_imgui import ImGuiDebugDraw
+    from fluidfun_testbed.testbed import TestbedApp
 
     # The class, not an instance: constructing a GLDebugDraw compiles
     # shaders, which needs the context this test does not have.
@@ -241,8 +241,8 @@ def test_the_renderer_choice_is_honoured():
 
 def test_colours_pack_the_way_imgui_wants_them():
     """imgui puts alpha high and red low, the reverse of Box2D's RGB."""
-    from box2d.debug_draw import Color
-    from box2d_testbed.debug_draw_imgui import pack_color
+    from fluidfun.debug_draw import Color
+    from fluidfun_testbed.debug_draw_imgui import pack_color
 
     assert pack_color(Color(0xAA, 0xBB, 0xCC, 0xDD)) == 0xDDCCBBAA
     # Alpha can be overridden, which is how fills are made translucent.
@@ -257,8 +257,8 @@ def test_what_is_drawn_moves_as_the_world_does():
     checks it descends, and that it descends in step with the physics rather
     than drifting on its own.
     """
-    from box2d_testbed.base_test import BaseTest
-    from box2d_testbed.testbed_state import state
+    from fluidfun_testbed.base_test import BaseTest
+    from fluidfun_testbed.testbed_state import state
 
     class Falling(BaseTest, category="_Headless", name="Falling"):
         camera_center = (0, 5)
@@ -360,7 +360,7 @@ def test_growing_a_polygon_has_the_area_a_minkowski_sum_should(polygon, name, ra
     """
     import math
 
-    from box2d_testbed.debug_draw_imgui import expand_polygon
+    from fluidfun_testbed.debug_draw_imgui import expand_polygon
 
     grown = expand_polygon(polygon, radius, segments_per_corner=64)
     expected = (
@@ -373,7 +373,7 @@ def test_growing_a_polygon_has_the_area_a_minkowski_sum_should(polygon, name, ra
 
 def test_growing_a_polygon_works_for_either_winding():
     """Screen space flips y, so Box2D's winding cannot be assumed."""
-    from box2d_testbed.debug_draw_imgui import expand_polygon
+    from fluidfun_testbed.debug_draw_imgui import expand_polygon
 
     clockwise = expand_polygon(SQUARE, 10.0, segments_per_corner=32)
     anticlockwise = expand_polygon(SQUARE[::-1], 10.0, segments_per_corner=32)
@@ -382,7 +382,7 @@ def test_growing_a_polygon_works_for_either_winding():
 
 
 def test_growing_by_nothing_changes_nothing():
-    from box2d_testbed.debug_draw_imgui import expand_polygon
+    from fluidfun_testbed.debug_draw_imgui import expand_polygon
 
     assert expand_polygon(SQUARE, 0.0) == SQUARE
     assert expand_polygon(SQUARE, -1.0) == SQUARE
@@ -390,7 +390,7 @@ def test_growing_by_nothing_changes_nothing():
 
 def test_a_degenerate_polygon_is_left_alone():
     """Fewer than three points is not a polygon to grow."""
-    from box2d_testbed.debug_draw_imgui import expand_polygon
+    from fluidfun_testbed.debug_draw_imgui import expand_polygon
 
     assert expand_polygon([(0.0, 0.0), (1.0, 1.0)], 5.0) == [(0.0, 0.0), (1.0, 1.0)]
 
@@ -398,7 +398,7 @@ def test_a_degenerate_polygon_is_left_alone():
 def test_the_grown_outline_stays_convex():
     """add_convex_poly_filled will render a concave outline wrongly."""
 
-    from box2d_testbed.debug_draw_imgui import expand_polygon
+    from fluidfun_testbed.debug_draw_imgui import expand_polygon
 
     grown = expand_polygon(TRIANGLE, 15.0, segments_per_corner=8)
     count = len(grown)
@@ -421,9 +421,9 @@ def test_a_rounded_shape_is_drawn_once_not_layered():
     corners. One grown outline, filled once, has neither problem -- so the
     renderer should submit exactly one fill per polygon.
     """
-    from box2d import Transform, Vec2
-    from box2d.debug_draw import Color
-    from box2d_testbed.debug_draw_imgui import ImGuiDebugDraw
+    from fluidfun import Transform, Vec2
+    from fluidfun.debug_draw import Color
+    from fluidfun_testbed.debug_draw_imgui import ImGuiDebugDraw
 
     class Recorder:
         def __init__(self):
@@ -465,9 +465,9 @@ def test_every_primitive_reaches_the_installed_draw_list(bare_imgui):
     installed binding knows what it takes, so the primitives are driven
     against it here, where a rejected call is a failure.
     """
-    from box2d import AABB, Transform, Vec2
-    from box2d.debug_draw import Color
-    from box2d_testbed.debug_draw_imgui import ImGuiDebugDraw
+    from fluidfun import AABB, Transform, Vec2
+    from fluidfun.debug_draw import Color
+    from fluidfun_testbed.debug_draw_imgui import ImGuiDebugDraw
 
     imgui = bare_imgui
     imgui.new_frame()
@@ -521,9 +521,9 @@ def test_antialiasing_is_set_on_the_worlds_draw_list_alone(bare_imgui, lines, fi
       in the same frame and in every window of the next one -- which a change
       to the shared style rather than to this one list would fail.
     """
-    from box2d import Transform, Vec2
-    from box2d.debug_draw import Color
-    from box2d_testbed.debug_draw_imgui import ImGuiDebugDraw
+    from fluidfun import Transform, Vec2
+    from fluidfun.debug_draw import Color
+    from fluidfun_testbed.debug_draw_imgui import ImGuiDebugDraw
 
     imgui = bare_imgui
     # Looked up here rather than borrowed from the renderer, so the test
@@ -650,12 +650,12 @@ def test_the_testbed_imports_without_pyopengl():
         except ImportError:
             pass
 
-        import box2d_testbed
-        import box2d_testbed.testbed
-        from box2d_testbed.debug_draw_imgui import ImGuiDebugDraw
-        from box2d_testbed.camera import Camera
+        import fluidfun_testbed
+        import fluidfun_testbed.testbed
+        from fluidfun_testbed.debug_draw_imgui import ImGuiDebugDraw
+        from fluidfun_testbed.camera import Camera
 
-        assert box2d_testbed.testbed.TestbedApp.debug_draw_class is not None
+        assert fluidfun_testbed.testbed.TestbedApp.debug_draw_class is not None
         print("OK")
         """
     )
@@ -674,8 +674,8 @@ def test_the_testbed_defaults_to_a_thread_count_the_build_supports():
     degrading, so the testbed could not start in a browser at all -- the
     first thing it did was ask for four threads.
     """
-    from box2d import HAS_THREADS, World
-    from box2d_testbed.testbed_state import state
+    from fluidfun import HAS_THREADS, World
+    from fluidfun_testbed.testbed_state import state
 
     assert state.threads >= 1
     if not HAS_THREADS:
@@ -691,7 +691,7 @@ def test_the_thread_slider_is_hidden_when_there_is_no_scheduler():
     import ast
     import pathlib
 
-    source = pathlib.Path("testbed/src/box2d_testbed/testbed.py").read_text()
+    source = pathlib.Path("testbed/src/fluidfun_testbed/testbed.py").read_text()
     tree = ast.parse(source)
     controls = [
         node
@@ -712,13 +712,13 @@ def scenario_dir(tmp_path, monkeypatch):
     The registry is global and these tests load scenarios into it, which would
     otherwise leave scenarios behind for whatever runs next to trip over.
     """
-    from box2d_testbed.base_test import BaseTest
+    from fluidfun_testbed.base_test import BaseTest
 
     # Imported for the side effect of registering the builtins, before the
     # snapshot rather than after: run_headless is what would otherwise pull
     # them in, and a snapshot taken while the registry was still empty would
     # have this fixture delete every scenario in the process on the way out.
-    import box2d_testbed.testbed_simulation  # noqa: F401
+    import fluidfun_testbed.testbed_simulation  # noqa: F401
 
     monkeypatch.setenv("BOX2D_TESTBED_SCENARIOS", str(tmp_path))
     snapshot = {c: dict(tests) for c, tests in BaseTest.registry.items()}
@@ -734,7 +734,7 @@ def scenario_dir(tmp_path, monkeypatch):
             current.update(tests)
 
 
-EDITED_SCENARIO = """from box2d_testbed.base_test import BaseTest, UI
+EDITED_SCENARIO = """from fluidfun_testbed.base_test import BaseTest, UI
 
 
 class Edited(BaseTest, category="User", name="edited"):
@@ -755,7 +755,7 @@ def test_the_editing_loop_rebuilds_the_world_from_the_edited_source(scenario_dir
     Driven through the running app rather than the loader alone, because what
     is being checked is that a save reaches the world on screen.
     """
-    from box2d_testbed.testbed_state import state
+    from fluidfun_testbed.testbed_state import state
 
     seen = {}
 
@@ -791,7 +791,7 @@ def test_the_editing_loop_rebuilds_the_world_from_the_edited_source(scenario_dir
 def test_a_save_that_will_not_compile_leaves_the_running_scene_alone(scenario_dir):
     """Which is the whole reason the loader reports instead of raising: the
     editor holding the fix is inside the app that would have died."""
-    from box2d_testbed.testbed_state import state
+    from fluidfun_testbed.testbed_state import state
 
     seen = {}
 
@@ -832,11 +832,11 @@ def test_a_scenario_that_raises_while_building_does_not_take_the_app_down(
     scenario_dir,
 ):
     """The other half of it: source that imports cleanly and then throws."""
-    from box2d_testbed.testbed_state import state
+    from fluidfun_testbed.testbed_state import state
 
     seen = {}
     boom = (
-        "from box2d_testbed.base_test import BaseTest\n\n\n"
+        "from fluidfun_testbed.base_test import BaseTest\n\n\n"
         'class Boom(BaseTest, category="User", name="boom"):\n'
         "    def setup(self):\n"
         "        raise ValueError('kaboom')\n"
@@ -869,11 +869,11 @@ def test_a_scenario_that_raises_while_building_does_not_take_the_app_down(
 
 def test_a_hook_that_raises_is_reported_once_and_then_left_alone(scenario_dir):
     """A broken after_step must neither kill the app nor print every frame."""
-    from box2d_testbed.testbed_state import state
+    from fluidfun_testbed.testbed_state import state
 
     seen = {}
     broken_hook = (
-        "from box2d_testbed.base_test import BaseTest\n\n\n"
+        "from fluidfun_testbed.base_test import BaseTest\n\n\n"
         'class Hook(BaseTest, category="User", name="hook"):\n'
         "    def setup(self):\n"
         "        self.steps = 0\n"
@@ -914,7 +914,7 @@ def raises_on_input(scenario_dir):
     Declared here rather than at module level, where declaring it would
     register it for every other test in the process to open.
     """
-    from box2d_testbed.base_test import BaseTest, UI
+    from fluidfun_testbed.base_test import BaseTest, UI
 
     class RaisesOnInput(BaseTest, category="_Raises", name="Raises On Input"):
         explode = UI.button("Explode")
@@ -947,7 +947,7 @@ def open_in_front(app, cls):
     loaded wins: in a second run in the same process the Simulation tab then
     stays behind and its window -- which delivers the input -- is not drawn.
     """
-    from box2d_testbed.testbed_state import state
+    from fluidfun_testbed.testbed_state import state
 
     state.current_test_cls = cls
     app.simulation.init_test()
@@ -957,7 +957,7 @@ def open_in_front(app, cls):
 def test_a_key_handler_that_raises_does_not_take_the_app_down(raises_on_input):
     from imgui_bundle import imgui
 
-    from box2d_testbed.testbed_state import state
+    from fluidfun_testbed.testbed_state import state
 
     seen = {}
 
@@ -983,7 +983,7 @@ def test_a_key_handler_that_raises_does_not_take_the_app_down(raises_on_input):
 def test_a_mouse_handler_that_raises_does_not_take_the_app_down(raises_on_input):
     from imgui_bundle import imgui
 
-    from box2d_testbed.testbed_state import state
+    from fluidfun_testbed.testbed_state import state
 
     seen = {}
 
@@ -1016,9 +1016,9 @@ def test_a_control_that_raises_is_reported_and_greyed_out_in_its_panel(
     Driven in imgui frames of its own, as the status test is: a second
     run_headless in the same process draws the scenario's panel once at most.
     """
-    import box2d_testbed.testbed as testbed_module
-    from box2d_testbed.testbed_simulation import TestbedSimulation
-    from box2d_testbed.testbed_state import state
+    import fluidfun_testbed.testbed as testbed_module
+    from fluidfun_testbed.testbed_simulation import TestbedSimulation
+    from fluidfun_testbed.testbed_state import state
 
     imgui = bare_imgui
     for name in ("current_test_obj", "scenario_error", "center", "scale"):
@@ -1075,7 +1075,7 @@ def test_a_rebuild_that_raises_does_not_take_the_app_down(raises_on_input):
     in the panel, and R again tries once more."""
     from imgui_bundle import imgui
 
-    from box2d_testbed.testbed_state import state
+    from fluidfun_testbed.testbed_state import state
 
     seen = {}
 
@@ -1200,8 +1200,8 @@ def test_the_running_builtin_can_be_opened_and_forked(scenario_dir):
     The builtin opens read-only, the fork is writable, and the fork's scenarios
     are renamed so it appears beside the original rather than replacing it.
     """
-    from box2d_testbed.base_test import BaseTest
-    from box2d_testbed.testbed_state import state
+    from fluidfun_testbed.base_test import BaseTest
+    from fluidfun_testbed.testbed_state import state
 
     seen = {}
 
@@ -1233,7 +1233,7 @@ def test_the_running_builtin_can_be_opened_and_forked(scenario_dir):
     assert seen["copy_registered"]
     # A standalone file: the builtin's relative imports would not resolve.
     assert (
-        "from box2d_testbed.base_test import"
+        "from fluidfun_testbed.base_test import"
         in (scenario_dir / "tb_bodies_copy.py").read_text()
     )
 
@@ -1241,8 +1241,8 @@ def test_the_running_builtin_can_be_opened_and_forked(scenario_dir):
 def test_deleting_a_scenario_takes_it_out_of_the_panel_too(scenario_dir):
     """Not just off disk: the class it registered has to go with it, or the
     Tests panel offers a scenario whose file is gone."""
-    from box2d_testbed.base_test import BaseTest
-    from box2d_testbed.testbed_state import state
+    from fluidfun_testbed.base_test import BaseTest
+    from fluidfun_testbed.testbed_state import state
 
     seen = {}
 
@@ -1277,8 +1277,8 @@ def test_scenarios_saved_earlier_are_there_at_the_next_start(scenario_dir):
     Startup loading happens in TestbedSimulation, before the editor exists, so
     a saved scenario is in the Tests panel whether or not the editor is opened.
     """
-    from box2d_testbed.base_test import BaseTest
-    from box2d_testbed.testbed_state import state
+    from fluidfun_testbed.base_test import BaseTest
+    from fluidfun_testbed.testbed_state import state
 
     (scenario_dir / "kept.py").write_text(EDITED_SCENARIO)
     # One that will not load, which must not keep the other out or stop the app.
@@ -1455,7 +1455,7 @@ def test_typing_in_the_console_does_not_reach_the_shortcuts(scenario_dir):
     """
     from imgui_bundle import imgui
 
-    from box2d_testbed.testbed_state import state
+    from fluidfun_testbed.testbed_state import state
 
     seen = {}
 
@@ -1621,6 +1621,6 @@ def test_tab_completes_a_name_and_indents_when_there_is_none(scenario_dir):
 
 
 def _doc_pos(line, index):
-    from box2d_testbed.scenario_editor import TextEditor
+    from fluidfun_testbed.scenario_editor import TextEditor
 
     return TextEditor.DocPos(line, index)

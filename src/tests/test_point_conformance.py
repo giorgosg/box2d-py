@@ -20,9 +20,9 @@ import inspect
 
 import pytest
 
-from box2d import BodyDef, World, Vec2
-from box2d.body import Body, BodyBuilder
-from box2d.shape import Shape
+from fluidfun import BodyDef, World, Vec2
+from fluidfun.body import Body, BodyBuilder
+from fluidfun.shape import Shape
 
 
 def point_forms():
@@ -292,14 +292,14 @@ def test_point_parameters_are_annotated_vector_like():
     """
     from typing import Optional, Sequence
 
-    import box2d.body, box2d.shape, box2d.world
-    from box2d.math import VectorLike
+    import fluidfun.body, fluidfun.shape, fluidfun.world
+    from fluidfun.math import VectorLike
 
     modules = {
-        "BodyBuilder": box2d.body,
-        "Body": box2d.body,
-        "Shape": box2d.shape,
-        "World": box2d.world,
+        "BodyBuilder": fluidfun.body,
+        "Body": fluidfun.body,
+        "Shape": fluidfun.shape,
+        "World": fluidfun.world,
     }
     # Annotations resolve through the alias, so compare against the objects.
     accepted = {VectorLike, Sequence[VectorLike]}
@@ -342,8 +342,8 @@ def test_joint_definition_point_fields_are_annotated():
     import dataclasses
     from typing import Optional
 
-    import box2d.jointdef as jointdef
-    from box2d.math import VectorLike
+    import fluidfun.jointdef as jointdef
+    from fluidfun.math import VectorLike
 
     # VectorLike is an alias, so annotations resolve to what it aliases; compare
     # against the alias object rather than the text.

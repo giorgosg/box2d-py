@@ -14,8 +14,8 @@ import random
 
 import pytest
 
-from box2d import World
-from box2d_testbed import (  # noqa: F401  (registers the scenarios)
+from fluidfun import World
+from fluidfun_testbed import (  # noqa: F401  (registers the scenarios)
     tb_benchmark,
     tb_bodies,
     tb_character,
@@ -27,9 +27,9 @@ from box2d_testbed import (  # noqa: F401  (registers the scenarios)
     tb_shapes,
     tb_stacking,
 )
-from box2d_testbed import testbed_simulation
-from box2d_testbed.base_test import BaseTest
-from box2d_testbed.testbed_state import state
+from fluidfun_testbed import testbed_simulation
+from fluidfun_testbed.base_test import BaseTest
+from fluidfun_testbed.testbed_state import state
 from testbed_scenarios import every_scenario, press, run, scenario
 
 #: Enough for every scene to have collided, stacked or swung, which is when a
@@ -349,7 +349,7 @@ def test_a_view_that_raises_leaves_the_scenario_open(simulation, open_scenario):
 def test_a_control_callback_that_raises_is_reported_and_greyed_out(
     simulation, open_scenario
 ):
-    from box2d_testbed.ui import UI
+    from fluidfun_testbed.ui import UI
 
     class Controlled(BaseTest, category="_Raises", name="Controlled"):
         count = UI.int(1, 0, 10)
@@ -390,7 +390,7 @@ def setup_fails(open_scenario):
     """A scenario open in the testbed that built once and now raises on every
     rebuild, until its ``fail`` is cleared. Declared here, as the others are,
     so it is registered only while the test runs."""
-    from box2d_testbed.ui import UI
+    from fluidfun_testbed.ui import UI
 
     class SetupFails(BaseTest, category="_Raises", name="Setup Fails"):
         builds = 0

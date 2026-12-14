@@ -16,7 +16,7 @@ What is different
 
 - **One thread.** A browser runs this build of Box2D without threads, so the
   Controls panel shows "Threads: 1 (this build has no threads)" in place of
-  the slider, and ``box2d.HAS_THREADS`` is False at the console.
+  the slider, and ``fluidfun.HAS_THREADS`` is False at the console.
 - **The imgui renderer.** There is no OpenGL for the testbed to use in the
   page, so the world is drawn through imgui's own drawing instead.
 - **An older imgui.** The page gets imgui from Pyodide's own packages, which

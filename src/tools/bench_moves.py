@@ -28,7 +28,7 @@ import struct
 import sys
 import time
 
-import box2d
+import fluidfun
 
 #: The move record, as world.write_moves writes it.
 RECORD = struct.Struct("<IffffI")
@@ -51,7 +51,7 @@ def parse_arguments(argv=None):
 
 def make_world(count):
     """A box of circles kept awake and stirred, so every one moves each step."""
-    world = box2d.World(gravity=(0, -10))
+    world = fluidfun.World(gravity=(0, -10))
     side = int(count**0.5) + 1
     walls = world.new_body().static()
     half = side * 0.6 + 1
@@ -135,7 +135,7 @@ def main(argv=None):
         "label": arguments.label,
         "platform": sys.platform,
         "python": sys.version.split()[0],
-        "box2d": box2d.__version__,
+        "fluidfun": fluidfun.__version__,
         "bodies": arguments.bodies,
         "frames": arguments.frames,
         "us_per_frame": {name: summarise(values) for name, values in samples.items()},

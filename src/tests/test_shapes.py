@@ -1,11 +1,11 @@
 # tests/test_shapes.py
 
 import pytest
-from box2d import World, Vec2, AABB
-from box2d.shape import Circle, Capsule, Segment, Polygon, Box, Chain
-from box2d.material import SurfaceMaterial
-from box2d.collision_filter import CollisionFilter
-from box2d.dataclasses import MassData, CastResult
+from fluidfun import World, Vec2, AABB
+from fluidfun.shape import Circle, Capsule, Segment, Polygon, Box, Chain
+from fluidfun.material import SurfaceMaterial
+from fluidfun.collision_filter import CollisionFilter
+from fluidfun.dataclasses import MassData, CastResult
 
 
 @pytest.fixture
@@ -130,7 +130,7 @@ def test_chain_shape_invalid(static_body):
 
 
 def test_chain_ghosts_default_to_continuing_the_end_segments(static_body):
-    from box2d.shapedef import ChainDef
+    from fluidfun.shapedef import ChainDef
 
     chain_def = ChainDef([(0, 0), (1, 0), (2, 1)])
     assert chain_def.ghost1 == (-1, 0)
@@ -142,7 +142,7 @@ def test_chain_takes_explicit_ghosts(static_body):
         vertices=[(1, 0), (0, 0)], ghost1=(2, 1), ghost2=(-1, 1)
     )
     assert len(chain.segments) == 1
-    from box2d._box2d import lib
+    from fluidfun._box2d import lib
 
     segment = lib.b2Shape_GetChainSegment(chain.segments[0]._shape_id)
     assert (segment.ghost1.x, segment.ghost1.y) == (2, 1)
@@ -150,7 +150,7 @@ def test_chain_takes_explicit_ghosts(static_body):
 
 
 def test_chain_destroy_removes_it_and_its_segments(static_body):
-    from box2d import DestroyedError
+    from fluidfun import DestroyedError
 
     chain = static_body.add_chain(vertices=[(-5, 0), (0, 0), (5, 0)])
     segments = list(chain.segments)
@@ -430,7 +430,7 @@ def test_circle_get_set_geometry(dynamic_body):
     # Modify the geometry
     new_radius = 1.5
     new_center = Vec2(3.0, 4.0)
-    from box2d.shapedef import CircleDef
+    from fluidfun.shapedef import CircleDef
 
     new_circle_def = CircleDef(radius=new_radius, center=new_center)
     circle.geometry = new_circle_def
@@ -461,7 +461,7 @@ def test_capsule_get_set_geometry(dynamic_body):
     assert capsule_def.radius == pytest.approx(initial_radius)
 
     # Modify the geometry
-    from box2d.shapedef import CapsuleDef
+    from fluidfun.shapedef import CapsuleDef
 
     new_capsule_def = CapsuleDef(
         vertex1=Vec2(-2.0, 1.0), vertex2=Vec2(2.0, 1.0), radius=0.6
@@ -492,7 +492,7 @@ def test_segment_get_set_geometry(static_body):
     assert segment_def.vertex2.y == pytest.approx(0.0)
 
     # Modify the geometry
-    from box2d.shapedef import SegmentDef
+    from fluidfun.shapedef import SegmentDef
 
     new_segment_def = SegmentDef(vertex1=Vec2(0.0, -2.0), vertex2=Vec2(0.0, 2.0))
     segment.geometry = new_segment_def
@@ -516,7 +516,7 @@ def test_polygon_get_set_geometry(dynamic_body):
     assert len(polygon_def.vertices) == 4
 
     # Create a new polygon shape (a triangle)
-    from box2d.shapedef import PolygonDef
+    from fluidfun.shapedef import PolygonDef
 
     new_polygon_def = PolygonDef(vertices=[(0, 0), (2, 0), (1, 2)])
     polygon.geometry = new_polygon_def
@@ -554,7 +554,7 @@ def test_box_get_set_geometry(dynamic_body):
     assert height == pytest.approx(1.0)
 
     # Create a new polygon shape with different dimensions
-    from box2d.shapedef import PolygonDef
+    from fluidfun.shapedef import PolygonDef
 
     new_box_vertices = [(-1.5, -0.5), (1.5, -0.5), (1.5, 0.5), (-1.5, 0.5)]
     new_polygon_def = PolygonDef(vertices=new_box_vertices)

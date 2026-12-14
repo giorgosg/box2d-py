@@ -23,7 +23,7 @@ import weakref
 
 import pytest
 
-from box2d import World
+from fluidfun import World
 
 #: Run before each crash scenario's last line. Collecting frees any wrapper
 #: nothing holds, and the allocations after it reuse that memory, so a dangling
@@ -44,7 +44,7 @@ def run_isolated(*parts: str) -> str:
     how a fatal error in cffi shows up: killed by SIGABRT.
     """
     program = "".join(textwrap.dedent(part) for part in parts)
-    source = "from box2d import *\n" + program.replace("FORGET()", _FORGET)
+    source = "from fluidfun import *\n" + program.replace("FORGET()", _FORGET)
     if sys.platform == "emscripten":
         # WebAssembly cannot start a subprocess. Run in this interpreter
         # instead, so the fix is still checked there; a regression aborts the
@@ -335,7 +335,7 @@ def test_a_shape_made_directly_and_dropped(make, hit):
 
 
 def test_a_shape_made_directly_belongs_to_its_body(world):
-    from box2d import Chain, Circle
+    from fluidfun import Chain, Circle
 
     body = world.new_body().static().build()
     shape = Circle.create(body, radius=1.0)

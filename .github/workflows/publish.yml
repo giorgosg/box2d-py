@@ -156,8 +156,8 @@ jobs:
     if: github.event_name == 'release'
     runs-on: ubuntu-latest
     # PyPI's trusted publishing: GitHub vouches for this workflow with a
-    # short-lived token, so no API token is stored. box2d-python and
-    # box2d-testbed on PyPI each trust giorgosg/box2d-py's publish.yml, with
+    # short-lived token, so no API token is stored. fluidfun-python and
+    # fluidfun-testbed on PyPI each trust giorgosg/box2d-py's publish.yml, with
     # no environment.
     permissions:
       id-token: write
@@ -187,15 +187,15 @@ jobs:
         GH_TOKEN: ${{ github.token }}
         TAG: ${{ github.event.release.tag_name }}
 
-    # The testbed first: box2d-python's `testbed` extra pins this version, and
+    # The testbed first: fluidfun-python's `testbed` extra pins this version, and
     # should not be live without it.
-    - name: Publish box2d-testbed to PyPI
+    - name: Publish fluidfun-testbed to PyPI
       uses: pypa/gh-action-pypi-publish@v1.14.3
       with:
         packages-dir: testbed
         skip-existing: true
 
-    - name: Publish box2d-python to PyPI
+    - name: Publish fluidfun-python to PyPI
       uses: pypa/gh-action-pypi-publish@v1.14.3
       with:
         packages-dir: binding

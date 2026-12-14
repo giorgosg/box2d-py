@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build box2d-python as a Pyodide wheel, and check that it runs.
+# Build fluidfun-python as a Pyodide wheel, and check that it runs.
 #
 # The wheel is WebAssembly, so it cannot be imported by the Python that built
 # it. Verification therefore means creating a Pyodide virtual environment --
@@ -35,7 +35,7 @@ echo "==> Building the wasm32 wheel"
 # stays there setuptools considers it an up-to-date build artifact and can
 # quietly package x86 ELF into the wasm wheel. Hold it aside for the cross
 # build, clear only Emscripten's generated build directories, then restore it.
-NATIVE_EXTENSION="$(find src/box2d -maxdepth 1 -type f -name '_box2d*.so' -print -quit)"
+NATIVE_EXTENSION="$(find src/fluidfun -maxdepth 1 -type f -name '_box2d*.so' -print -quit)"
 EXTENSION_BACKUP=""
 restore_native_extension() {
     if [ -n "$EXTENSION_BACKUP" ] && [ -f "$EXTENSION_BACKUP" ]; then
@@ -60,7 +60,7 @@ echo "==> Built $WHEEL"
 
 echo "==> Building the testbed's wheel, which is pure Python"
 (cd testbed && pyodide build --outdir ../dist)
-TESTBED_WHEEL="$(ls -t dist/box2d_testbed-*-none-any.whl | head -1)"
+TESTBED_WHEEL="$(ls -t dist/fluidfun_testbed-*-none-any.whl | head -1)"
 echo "==> Built $TESTBED_WHEEL"
 
 VENV="${BOX2D_WASM_VENV:-build/pyodide-venv}"

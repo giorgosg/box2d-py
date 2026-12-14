@@ -15,10 +15,10 @@ import types
 
 import pytest
 
-import box2d
-from box2d import World, InvalidInputError
-from box2d._box2d import ffi, lib as raw_lib
-from box2d._checked import _on_log, is_checked, lib
+import fluidfun
+from fluidfun import World, InvalidInputError
+from fluidfun._box2d import ffi, lib as raw_lib
+from fluidfun._checked import _on_log, is_checked, lib
 
 NAN = math.nan
 
@@ -38,7 +38,7 @@ def body(world):
 
 
 def test_is_exported_and_is_a_value_error():
-    assert box2d.InvalidInputError is InvalidInputError
+    assert fluidfun.InvalidInputError is InvalidInputError
     assert issubclass(InvalidInputError, ValueError)
 
 
@@ -98,9 +98,9 @@ def test_a_good_call_after_a_bad_one_works(body):
 
 
 def test_other_box2d_messages_go_to_the_box2d_logger(caplog):
-    with caplog.at_level(logging.WARNING, logger="box2d"):
+    with caplog.at_level(logging.WARNING, logger="fluidfun"):
         _on_log(ffi.new("char[]", b"unstable: wheel\n"))
-    assert caplog.records[-1].name == "box2d"
+    assert caplog.records[-1].name == "fluidfun"
     assert caplog.records[-1].getMessage() == "unstable: wheel"
 
 

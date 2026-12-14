@@ -10,14 +10,14 @@ pages.
 The world
 ---------
 
-A :class:`~box2d.world.World` is one simulation. It holds the bodies and
+A :class:`~fluidfun.world.World` is one simulation. It holds the bodies and
 joints, steps them forward in time, and answers questions about where things
 are. Worlds are independent of each other: nothing in one collides with or is
 jointed to anything in another.
 
 .. code-block:: python
 
-    from box2d import World
+    from fluidfun import World
 
     world = World(gravity=(0, -10))
 
@@ -75,7 +75,7 @@ and shapes on the same body never collide with each other.
 
 The kinds are circles, capsules, convex polygons (a box is a polygon),
 segments, and chains. A chain is a run of segments joined end to end, one-sided
-and meant for static terrain; it is not a :class:`~box2d.shape.Shape` itself,
+and meant for static terrain; it is not a :class:`~fluidfun.shape.Shape` itself,
 and its segments are.
 
 A shape's mass is its area times its density, in kilograms per square metre,
@@ -97,8 +97,8 @@ weighs 1 kg plus the two wheels' area:
 
 A shape also has a surface: ``friction``, 0.6 by default, ``restitution``, or
 bounciness, 0 by default, and ``rolling_resistance``. As in Box2D, these are
-the fields of a :class:`~box2d.material.SurfaceMaterial`, the ``material`` of
-the shape's :class:`~box2d.shapedef.ShapeDef`. Wherever a shape is made, its
+the fields of a :class:`~fluidfun.material.SurfaceMaterial`, the ``material`` of
+the shape's :class:`~fluidfun.shapedef.ShapeDef`. Wherever a shape is made, its
 ``ShapeDef`` fields are keyword arguments, and so is each material field, on
 its own: ``friction=0.2`` fills that field of the material, and overrides it
 when a ``material=`` is given too. A shape made with ``is_sensor=True`` is a
@@ -155,7 +155,7 @@ made at 200 degrees reads -160:
 Stepping
 --------
 
-:meth:`~box2d.world.World.step` advances the world by a time step, in seconds,
+:meth:`~fluidfun.world.World.step` advances the world by a time step, in seconds,
 divided into substeps. Give it the same time step every time: a time step
 that varies gives results that vary with it, which Box2D warns makes a
 simulation hard to debug, so the step should not follow the frame rate.
@@ -217,7 +217,7 @@ or contact on it is destroyed, when a force or impulse is applied to it, when
 it is given a velocity other than zero, or when ``awake`` is set to True.
 
 Stopped, the platform falls asleep with everything else, and
-:attr:`~box2d.world.World.awake_body_count` falls to zero:
+:attr:`~fluidfun.world.World.awake_body_count` falls to zero:
 
 .. code-block:: python
 
@@ -233,15 +233,15 @@ Stopped, the platform falls asleep with everything else, and
 A body moved by hand does not wake what rests on it: after moving a static or
 kinematic body by setting its position, call its ``wake_touching()``. Sleep
 can be turned off for one body, with ``enable_sleeping``, or for the whole
-world, with :attr:`~box2d.world.World.enable_sleeping`.
+world, with :attr:`~fluidfun.world.World.enable_sleeping`.
 
 The builder and the add methods
 -------------------------------
 
-There are two ways to make a body. :meth:`~box2d.world.World.new_body` starts a
-:class:`~box2d.body.BodyBuilder`, whose methods each set one thing and return
+There are two ways to make a body. :meth:`~fluidfun.world.World.new_body` starts a
+:class:`~fluidfun.body.BodyBuilder`, whose methods each set one thing and return
 the builder, and whose ``build()`` makes the body.
-:meth:`~box2d.world.World.add_body` makes a body in one call, taking the same
+:meth:`~fluidfun.world.World.add_body` makes a body in one call, taking the same
 settings as keywords, after which ``add_box``, ``add_circle`` and the other
 ``add_*`` methods attach shapes to it one at a time. The builder is a
 convenience over the second way: ``build()`` calls ``add_body``, then the
@@ -271,5 +271,5 @@ moment.
 The ``add_*`` methods return the shape they made, where the builder returns
 only the body, and they add a shape to a body that already exists. Joints have
 no builder: they are made with the ``add_*_joint`` methods, or with
-:meth:`~box2d.world.World.add_joint` from a definition in
-:mod:`box2d.jointdef`.
+:meth:`~fluidfun.world.World.add_joint` from a definition in
+:mod:`fluidfun.jointdef`.

@@ -6,9 +6,9 @@
 # -- Project information -----------------------------------------------------
 # https://www.sphinx-doc.org/en/master/usage/configuration.html#project-information
 
-import box2d
+import fluidfun
 
-project = "box2d-python"
+project = "fluidfun-python"
 copyright = "2025–2026, Giorgos Giagas"
 author = "Giorgos Giagas"
 
@@ -16,7 +16,7 @@ author = "Giorgos Giagas"
 # that pyproject.toml stays the one place a version is written. `release` is
 # the full version, the one each page's <title> shows; `version` is the short
 # major.minor form Sphinx offers as |version|: 3.2 for 3.2.0rc1 or 3.2.0.1.
-release = box2d.__version__
+release = fluidfun.__version__
 version = ".".join(release.split(".")[:2])
 
 # -- General configuration ---------------------------------------------------
@@ -38,7 +38,7 @@ exclude_patterns = []
 # as plain text.
 intersphinx_mapping = {"python": ("https://docs.python.org/3", None)}
 
-# Signatures name types in full, box2d.math.Vec2 rather than Vec2, which
+# Signatures name types in full, fluidfun.math.Vec2 rather than Vec2, which
 # leaves them too wide to read. Show the last component and link it.
 python_use_unqualified_type_names = True
 
@@ -55,9 +55,9 @@ nitpick_ignore = [
     ("py:class", "b2QueryFilter"),
     # Type variables: BodyBuilder.extend's "the function you decorated", and
     # World.class_for's "the class you asked about".
-    ("py:class", "box2d.body._F"),
-    ("py:class", "box2d.world._T"),
-    ("py:class", "box2d.defdata._D"),
+    ("py:class", "fluidfun.body._F"),
+    ("py:class", "fluidfun.world._T"),
+    ("py:class", "fluidfun.defdata._D"),
 ]
 
 # The compiled extension is not mocked: readthedocs builds it (see
@@ -87,7 +87,7 @@ html_theme = "sphinx_rtd_theme"
 # float]` -- because that is what lets a type checker see what reading one
 # gives. A reader wants that type, float, so before autodoc reads the classes
 # their annotations are rewritten to it. This touches only the docs build's
-# own import of box2d, and works the same whichever autodoc Sphinx ships.
+# own import of fluidfun, and works the same whichever autodoc Sphinx ships.
 
 
 def setup(app):
@@ -98,8 +98,8 @@ def setup(app):
     from importlib import import_module
     from typing import get_args, get_origin
 
-    from box2d.accessors import B2Accessor
-    from box2d.debug_draw import _DrawFlag
+    from fluidfun.accessors import B2Accessor
+    from fluidfun.debug_draw import _DrawFlag
 
     def read_type(annotation):
         """What reading an attribute with this annotation gives, if a descriptor."""
@@ -109,7 +109,7 @@ def setup(app):
             return bool
         return None
 
-    for module_info in pkgutil.iter_modules(box2d.__path__, "box2d."):
+    for module_info in pkgutil.iter_modules(fluidfun.__path__, "fluidfun."):
         module = import_module(module_info.name)
         for _, cls in inspect.getmembers(module, inspect.isclass):
             annotations = vars(cls).get("__annotations__", {})

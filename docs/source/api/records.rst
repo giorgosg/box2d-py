@@ -1,5 +1,5 @@
 Records
 =======
 
-.. automodule:: box2d.records
+.. automodule:: fluidfun.records
    :members:

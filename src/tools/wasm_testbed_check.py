@@ -15,22 +15,22 @@ os.environ["BOX2D_TESTBED_SERVER"] = "http://localhost"
 
 print(f"platform: {sys.platform}")
 
-import box2d
+import fluidfun
 
-print(f"box2d    : HAS_THREADS={box2d.HAS_THREADS}")
+print(f"box2d    : HAS_THREADS={fluidfun.HAS_THREADS}")
 
 import imgui_bundle  # noqa: E402
 
 print(f"imgui    : {imgui_bundle.__version__}")
 
 # The app module itself: this used to drag in PyOpenGL and fail.
-import box2d_testbed.testbed as testbed  # noqa: E402
-from box2d_testbed.debug_draw_imgui import expand_polygon  # noqa: E402
+import fluidfun_testbed.testbed as testbed  # noqa: E402
+from fluidfun_testbed.debug_draw_imgui import expand_polygon  # noqa: E402
 
 print("testbed  : imported, with no PyOpenGL")
 
-from box2d_testbed.base_test import BaseTest  # noqa: E402
-from box2d_testbed import (  # noqa: E402,F401
+from fluidfun_testbed.base_test import BaseTest  # noqa: E402
+from fluidfun_testbed import (  # noqa: E402,F401
     tb_benchmark,
     tb_bodies,
     tb_character,
@@ -49,7 +49,7 @@ print(f"scenarios: {scenarios} registered\n")
 
 # Every scenario, built and simulated, drawn through a renderer that records
 # what it was asked for. No GL, no window, no canvas.
-class Recorder(box2d.DebugDraw):
+class Recorder(fluidfun.DebugDraw):
     def __init__(self):
         super().__init__()
         self.primitives = 0
@@ -71,7 +71,7 @@ failures = []
 total_primitives = 0
 for category, tests in sorted(BaseTest.registry.items()):
     for name, test_cls in sorted(tests.items()):
-        world = box2d.World()
+        world = fluidfun.World()
         try:
             test = test_cls(world)
             test.setup()
@@ -111,11 +111,11 @@ print(f"\nrenderer choice honoured: {testbed.TestbedApp.debug_draw_class().__nam
 # The testbed used to default to four threads regardless of the build, which
 # made it unstartable here: the first thing it did was ask for a scheduler
 # this build does not carry.
-from box2d_testbed.testbed_state import state  # noqa: E402
+from fluidfun_testbed.testbed_state import state  # noqa: E402
 
-print(f"default threads         : {state.threads} (HAS_THREADS={box2d.HAS_THREADS})")
+print(f"default threads         : {state.threads} (HAS_THREADS={fluidfun.HAS_THREADS})")
 assert state.threads == 1, "a build with no threads must default to one"
-box2d.World(threads=state.threads).destroy()
+fluidfun.World(threads=state.threads).destroy()
 print("a world builds with the testbed's default settings")
 
 # The editor and the console. The risk here is the browser's older imgui
@@ -125,11 +125,11 @@ print("a world builds with the testbed's default settings")
 import tempfile  # noqa: E402
 from types import SimpleNamespace  # noqa: E402
 
-from box2d_testbed.scenario_console import Console  # noqa: E402
-from box2d_testbed.scenario_editor import ScenarioEditor  # noqa: E402
-from box2d_testbed.scenario_loader import ScenarioLoader  # noqa: E402
-from box2d_testbed.scenario_store import UserStore, template_for  # noqa: E402
-from box2d_testbed.scenario_store import BrowserSharedStore  # noqa: E402
+from fluidfun_testbed.scenario_console import Console  # noqa: E402
+from fluidfun_testbed.scenario_editor import ScenarioEditor  # noqa: E402
+from fluidfun_testbed.scenario_loader import ScenarioLoader  # noqa: E402
+from fluidfun_testbed.scenario_store import UserStore, template_for  # noqa: E402
+from fluidfun_testbed.scenario_store import BrowserSharedStore  # noqa: E402
 
 editor = ScenarioEditor(None)
 assert type(editor.shared_store) is BrowserSharedStore
@@ -142,7 +142,7 @@ print(f"\neditor   : text widget built, highlighting {language!r}")
 # before the panel is drawn with it.
 from imgui_bundle import hello_imgui  # noqa: E402
 
-from box2d_testbed.testbed import MONO_FONT  # noqa: E402
+from fluidfun_testbed.testbed import MONO_FONT  # noqa: E402
 
 assert hello_imgui.asset_exists(MONO_FONT), f"{MONO_FONT} is not in this build"
 print(f"font     : {MONO_FONT} is there")
@@ -155,7 +155,7 @@ reference = store.write("wasm_check", template_for("wasm_check"))
 loaded = scenario_loader.load_source(
     "wasm_check", reference.read(), filename=str(store.path_for("wasm_check"))
 )
-world = box2d.World()
+world = fluidfun.World()
 try:
     scenario = loaded[0](world)
     scenario.setup()

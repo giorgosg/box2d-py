@@ -10,7 +10,7 @@ import sys
 import zipfile
 
 #: What each distribution's wheel may hold, by the start of its file name.
-EXPECTED = {"box2d_python": {"box2d"}, "box2d_testbed": {"box2d_testbed"}}
+EXPECTED = {"fluidfun_python": {"fluidfun"}, "fluidfun_testbed": {"fluidfun_testbed"}}
 
 
 def main() -> int:

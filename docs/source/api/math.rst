@@ -1,7 +1,7 @@
 Math Module
 ===========
 
-.. automodule:: box2d.math
+.. automodule:: fluidfun.math
    :noindex:
 
 The Math module provides essential types for 2D physics calculations in Box2D. It includes 
@@ -27,7 +27,7 @@ VectorLike
    Every argument that means a point or a direction takes one of these and
    passes it through :class:`Vec2`, rather than requiring one.
 
-   Declared as ``Iterable[float]`` in ``box2d.math``. It is a type alias
+   Declared as ``Iterable[float]`` in ``fluidfun.math``. It is a type alias
    rather than a class, so signatures show it expanded, as
    ``Iterable[float]``; parameter descriptions that name ``VectorLike`` link
    here.
@@ -35,46 +35,46 @@ VectorLike
 Vec2
 ----
 
-.. autoclass:: box2d.Vec2
+.. autoclass:: fluidfun.Vec2
    :members:
    :special-members: __init__
    
 Rot
 ---
 
-.. autoclass:: box2d.Rot
+.. autoclass:: fluidfun.Rot
    :members:
    :special-members: __init__
 
 Transform
 ---------
 
-.. autoclass:: box2d.Transform
+.. autoclass:: fluidfun.Transform
    :members:
    :special-members: __init__
 
 ScaledTransform
 ---------------
 
-.. autoclass:: box2d.ScaledTransform
+.. autoclass:: fluidfun.ScaledTransform
    :members:
    :special-members: __init__
 
 AABB
 ----
 
-.. autoclass:: box2d.AABB
+.. autoclass:: fluidfun.AABB
    :members:
    :special-members: __init__
 
 Mat22
 -----
 
-.. autoclass:: box2d.Mat22
+.. autoclass:: fluidfun.Mat22
    :members:
    :special-members: __init__
 
 Utility Functions
 -----------------
 
-.. autofunction:: box2d.math.format_num
+.. autofunction:: fluidfun.math.format_num

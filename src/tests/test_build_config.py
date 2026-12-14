@@ -109,7 +109,7 @@ def test_the_declarations_are_box2ds_api():
 
 
 def test_has_threads_everywhere_but_webassembly():
-    from box2d import HAS_THREADS
+    from fluidfun import HAS_THREADS
 
     assert HAS_THREADS is (sys.platform != "emscripten")
 
@@ -168,10 +168,10 @@ def test_the_two_packages_are_released_together():
     testbed = project_of(ROOT / "testbed" / "pyproject.toml")
     assert testbed["version"] == binding["version"]
     assert (
-        f"box2d-testbed=={binding['version']}"
+        f"fluidfun-testbed=={binding['version']}"
         in (binding["optional-dependencies"]["testbed"])
     )
-    assert f"box2d-python>={binding['version']}" in testbed["dependencies"]
+    assert f"fluidfun-python>={binding['version']}" in testbed["dependencies"]
 
 
 def test_the_wheel_is_built_for_the_pyodide_the_page_loads():

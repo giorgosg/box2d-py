@@ -9,18 +9,18 @@ which shapes collide with each other and which a query sees.
 Every query takes and returns world coordinates, and works between steps:
 during a step, which is when the world's callbacks run, Box2D answers every
 query as if the world were empty, so an overlap query or a cast finds nothing
-and :meth:`~box2d.world.World.cast_mover` reports a clear path, 1.0.
+and :meth:`~fluidfun.world.World.cast_mover` reports a clear path, 1.0.
 
 Overlap queries
 ---------------
 
-:meth:`~box2d.world.World.query_circle` and
-:meth:`~box2d.world.World.query_shape` return the shapes that overlap a
-region. ``query_shape`` takes the region as a :class:`~box2d.query.ShapeProxy`,
+:meth:`~fluidfun.world.World.query_circle` and
+:meth:`~fluidfun.world.World.query_shape` return the shapes that overlap a
+region. ``query_shape`` takes the region as a :class:`~fluidfun.query.ShapeProxy`,
 which has a constructor for each kind: ``circle``, ``capsule``, ``segment``,
 ``point``, ``box`` and ``polygon``, the convex hull of up to eight points.
 
-:meth:`~box2d.world.World.query_aabb` is the cheap one: it compares bounding
+:meth:`~fluidfun.world.World.query_aabb` is the cheap one: it compares bounding
 boxes only. Box2D keeps each shape's bounding box a little larger than the
 shape, so it returns every shape that might overlap the box, including some
 that do not. Here a small square sits off the edge of a ball, inside its
@@ -28,7 +28,7 @@ bounding box but clear of the ball itself:
 
 .. code-block:: python
 
-    >>> from box2d import AABB, ShapeProxy, World
+    >>> from fluidfun import AABB, ShapeProxy, World
     >>> world = World()
     >>> ball = world.new_body().dynamic().circle(0.5).build()
     >>> corner = AABB(lower=(0.4, 0.4), upper=(0.5, 0.5))
@@ -58,10 +58,10 @@ out:
 Ray casts
 ---------
 
-:meth:`~box2d.world.World.cast_ray` finds the shapes along a line segment. It
+:meth:`~fluidfun.world.World.cast_ray` finds the shapes along a line segment. It
 takes a start point and a translation -- the vector from the start to the end,
 not the end itself -- and returns a
-:class:`~box2d.world.RayCastResult` for each shape it crosses, nearest first.
+:class:`~fluidfun.world.RayCastResult` for each shape it crosses, nearest first.
 Each has the ``shape``, the ``point`` where the ray enters it, the surface
 ``normal`` there, and the ``fraction`` of the translation travelled to reach
 it:
@@ -98,7 +98,7 @@ and reports the nearest one the ray enters from outside:
 Shape casts
 -----------
 
-:meth:`~box2d.world.World.cast_shape` sweeps a :class:`~box2d.query.ShapeProxy`
+:meth:`~fluidfun.world.World.cast_shape` sweeps a :class:`~fluidfun.query.ShapeProxy`
 along a translation and reports what it runs into, as a ray cast does for a
 point. It answers the questions a ray cannot, such as whether a body of some
 size fits through a gap, or where a box dropped from here would land. This
@@ -121,16 +121,16 @@ reported at fraction 0, with a zero normal.
 Collision filters
 -----------------
 
-A shape's :class:`~box2d.collision_filter.CollisionFilter` decides what it
+A shape's :class:`~fluidfun.collision_filter.CollisionFilter` decides what it
 collides with. It has a ``category``, the bits for what the shape is, and a
 ``mask``, the bits for what it collides with. Two shapes collide only when each
 one's category is in the other's mask. Both are 64-bit, and
-:attr:`~box2d.collision_filter.CollisionFilter.ALL` is every bit set. A shape
+:attr:`~fluidfun.collision_filter.CollisionFilter.ALL` is every bit set. A shape
 made without a filter has category ``0x1`` and mask ``ALL``, so it collides
 with every shape whose mask includes ``0x1``.
 
 A filter can name its categories rather than give bits, through a
-:class:`~box2d.collision_filter.CollisionCategoryRegistry`, which gives each
+:class:`~fluidfun.collision_filter.CollisionCategoryRegistry`, which gives each
 name the next free bit, lowest first. Without one, names go to a registry
 shared by the whole program, which makes up a new category for any name it has
 not seen, so a misspelt name quietly becomes a category of its own. A registry
@@ -139,7 +139,7 @@ only the names defined on it:
 
 .. code-block:: python
 
-    >>> from box2d import CollisionCategoryRegistry, CollisionFilter
+    >>> from fluidfun import CollisionCategoryRegistry, CollisionFilter
     >>> categories = CollisionCategoryRegistry()
     >>> [categories.define(name) for name in ("scenery", "player", "debris")]
     [1, 2, 4]
@@ -172,7 +172,7 @@ Filters in queries
 ------------------
 
 Every query and cast takes a ``filter`` too, a
-:class:`~box2d.collision_filter.CollisionFilter` that is matched against each
+:class:`~fluidfun.collision_filter.CollisionFilter` that is matched against each
 shape's in the same way, both ways round: the query sees a shape when the
 shape's category is in the query's mask and the query's category is in the
 shape's mask. The group plays no part.

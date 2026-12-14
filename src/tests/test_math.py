@@ -1,7 +1,7 @@
 # tests/test_math.py
 import pytest
 import math
-from box2d import Vec2, Rot, Transform, AABB, Mat22
+from fluidfun import Vec2, Rot, Transform, AABB, Mat22
 
 
 def test_vec2_normalize_zero_vector():

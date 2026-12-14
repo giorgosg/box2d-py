@@ -1,6 +1,6 @@
 Collision Filter Module
 =======================
 
-.. automodule:: box2d.collision_filter
+.. automodule:: fluidfun.collision_filter
    :members: 
 

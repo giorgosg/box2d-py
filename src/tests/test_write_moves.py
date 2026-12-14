@@ -12,7 +12,7 @@ import struct
 
 import pytest
 
-from box2d import MOVE_RECORD, Body, DestroyedError, MoveFlags, World
+from fluidfun import MOVE_RECORD, Body, DestroyedError, MoveFlags, World
 
 RECORD = struct.Struct(MOVE_RECORD.struct)
 
@@ -52,7 +52,7 @@ def test_the_record_is_24_little_endian_bytes():
 
 
 def test_the_c_record_matches_its_description():
-    from box2d._box2d import ffi
+    from fluidfun._box2d import ffi
 
     assert ffi.sizeof("b2pyMoveRecord") == MOVE_RECORD.itemsize
     c_names = {"key": "key", "x": "x", "y": "y", "cos": "c", "sin": "s"}

@@ -1,5 +1,5 @@
 Shape Module
 ============
 
-.. automodule:: box2d.shape
+.. automodule:: fluidfun.shape
    :members:

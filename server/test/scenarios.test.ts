@@ -7,7 +7,7 @@ import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import worker, { scenarioId } from "../src/index";
 
-const SCENARIO = `from box2d_testbed.base_test import BaseTest
+const SCENARIO = `from fluidfun_testbed.base_test import BaseTest
 
 
 class Falling(BaseTest, category="User", name="falling"):

@@ -10,7 +10,7 @@ import functools
 import sys
 
 import pytest
-from box2d import World, DestroyedError
+from fluidfun import World, DestroyedError
 
 
 @pytest.fixture
@@ -168,7 +168,7 @@ def test_is_valid_is_a_property_everywhere():
     Mixing the two up went unnoticed one way round: a method used as
     ``if shape.is_valid:`` is a bound method, always true.
     """
-    from box2d import Body, Chain, Contact, Joint, Shape
+    from fluidfun import Body, Chain, Contact, Joint, Shape
 
     for cls in (World, Body, Shape, Chain, Joint, Contact):
         assert isinstance(cls.__dict__.get("is_valid"), property), cls.__name__
@@ -339,8 +339,8 @@ def _all_subclasses(cls):
 
 
 def test_the_flag_test_covers_every_joint_and_shape_class():
-    from box2d import Joint, Shape
-    from box2d.shape import ChainSegment
+    from fluidfun import Joint, Shape
+    from fluidfun.shape import ChainSegment
 
     world = World()
     try:
@@ -354,7 +354,7 @@ def test_the_flag_test_covers_every_joint_and_shape_class():
             cls
             for cls in _all_subclasses(base)
             if getattr(sys.modules.get(cls.__module__), cls.__name__, None) is cls
-            and cls.__module__.startswith("box2d.")
+            and cls.__module__.startswith("fluidfun.")
         }
         missing = library - made - {ChainSegment} - {base}
         assert not missing, missing

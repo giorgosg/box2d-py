@@ -90,7 +90,7 @@ async function main() {
     // Names come from the Pyodide lockfile, which spells it with a hyphen.
     await pyodide.loadPackage(["micropip", "imgui-bundle", "numpy"]);
 
-    say("Loading the physics engine…", "box2d-python, built for WebAssembly.");
+    say("Loading the physics engine…", "fluidfun-python, built for WebAssembly.");
     const buildResponse = await fetch(new URL("build.json", window.location.href));
     if (!buildResponse.ok) throw new Error("web/build.json is missing");
     const build = await buildResponse.json();
@@ -130,10 +130,10 @@ os.environ["BOX2D_TESTBED_RENDERER"] = "imgui"
 os.environ["BOX2D_TESTBED_SHARING"] = "web"
 os.environ["BOX2D_TESTBED_SERVER"] = str(location.origin)
 
-import box2d
-import box2d_testbed.testbed as testbed
+import fluidfun
+import fluidfun_testbed.testbed as testbed
 
-print(f"box2d-py in the browser: threads={box2d.HAS_THREADS}")
+print(f"box2d-py in the browser: threads={fluidfun.HAS_THREADS}")
 
 app = testbed.TestbedApp()
 # hello_imgui.run is patched under Pyodide to drive requestAnimationFrame,

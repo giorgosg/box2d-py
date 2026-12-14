@@ -16,9 +16,9 @@ import dataclasses
 
 import pytest
 
-from box2d import Color, ShapeDef, SurfaceMaterial
-from box2d._box2d import lib
-from box2d.shape import Chain
+from fluidfun import Color, ShapeDef, SurfaceMaterial
+from fluidfun._box2d import lib
+from fluidfun.shape import Chain
 
 #: A material none of whose fields is Box2D's default, in values a 32-bit
 #: float holds exactly, so what Box2D reads back compares equal.
@@ -50,8 +50,8 @@ def body(world):
 
 
 def test_a_material_left_to_its_defaults_is_box2d_s():
-    box2d = lib.b2DefaultSurfaceMaterial()
-    assert SurfaceMaterial() == SurfaceMaterial.from_b2SurfaceMaterial(box2d)
+    fluidfun = lib.b2DefaultSurfaceMaterial()
+    assert SurfaceMaterial() == SurfaceMaterial.from_b2SurfaceMaterial(fluidfun)
     assert SurfaceMaterial().user_material == 0
 
 
@@ -228,9 +228,9 @@ def test_a_chain_keyword_overrides_that_field_of_every_material(ground):
 
 def test_a_chain_made_with_no_material_settings_has_box2d_s_material(ground):
     chain = ground.add_chain(POINTS)
-    box2d = lib.b2DefaultChainDef().materials[0]
+    fluidfun = lib.b2DefaultChainDef().materials[0]
     assert chain.get_surface_material(0) == SurfaceMaterial.from_b2SurfaceMaterial(
-        box2d
+        fluidfun
     )
 
 

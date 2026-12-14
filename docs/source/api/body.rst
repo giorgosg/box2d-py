@@ -1,5 +1,5 @@
 Body Module
 ===========
 
-.. automodule:: box2d.body
+.. automodule:: fluidfun.body
    :members: 

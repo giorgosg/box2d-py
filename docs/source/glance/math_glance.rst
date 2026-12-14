@@ -1,7 +1,7 @@
 Math Module at a Glance
 =======================
 
-.. automodule:: box2d.math
+.. automodule:: fluidfun.math
    :noindex:
 
 This page provides a structured overview of the Box2D math classes. The math module is designed with several key principles:

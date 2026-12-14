@@ -8,9 +8,9 @@ destroy loop there -- and drew its status at world coordinates picked by eye.
 
 import pytest
 
-from box2d import DestroyedError, World
-from box2d_testbed.base_test import BaseTest, UI, world_like
-from box2d_testbed import testbed_simulation
+from fluidfun import DestroyedError, World
+from fluidfun_testbed.base_test import BaseTest, UI, world_like
+from fluidfun_testbed import testbed_simulation
 
 CATEGORY = "_BaseTest"
 

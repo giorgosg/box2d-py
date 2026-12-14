@@ -19,10 +19,10 @@ import re
 
 import pytest
 
-from box2d import World, DebugDraw, Vec2
+from fluidfun import World, DebugDraw, Vec2
 
 # Importing the scenario modules is what registers them on BaseTest.registry.
-from box2d_testbed import (  # noqa: F401
+from fluidfun_testbed import (  # noqa: F401
     tb_benchmark,
     tb_collision,
     tb_events,
@@ -34,7 +34,7 @@ from box2d_testbed import (  # noqa: F401
     tb_continuous,
     tb_clock,
 )
-from box2d_testbed.base_test import BaseTest
+from fluidfun_testbed.base_test import BaseTest
 from testbed_scenarios import every_scenario
 
 #: These few reach into imgui or PyOpenGL; the rest of this module is
@@ -184,8 +184,8 @@ def test_only_middle_mouse_drag_pans_the_camera(monkeypatch, button, pans):
     """Right-drag is unbound; the same motion with middle held pans."""
     from types import SimpleNamespace
 
-    import box2d_testbed.testbed as testbed_module
-    from box2d_testbed.testbed_state import state
+    import fluidfun_testbed.testbed as testbed_module
+    from fluidfun_testbed.testbed_state import state
 
     delta = SimpleNamespace(x=12.0, y=-7.0)
     io = SimpleNamespace(
@@ -235,8 +235,8 @@ def test_the_status_is_drawn_from_where_the_content_starts(monkeypatch):
     which the window position would put it behind."""
     from types import SimpleNamespace
 
-    import box2d_testbed.testbed as testbed_module
-    from box2d_testbed.testbed_state import state
+    import fluidfun_testbed.testbed as testbed_module
+    from fluidfun_testbed.testbed_state import state
 
     io = SimpleNamespace(
         display_size=SimpleNamespace(x=800.0, y=600.0),
@@ -284,7 +284,7 @@ def test_layout_is_well_formed():
     editor and the console are panels of it, and a layout referring to their
     gui functions cannot be built without them.
     """
-    from box2d_testbed.testbed import TestbedApp
+    from fluidfun_testbed.testbed import TestbedApp
 
     app = TestbedApp()
     params = app.create_layout()
@@ -325,7 +325,7 @@ def test_every_debug_draw_toggle_reaches_the_c_struct():
     attribute exists, which is what would break: a plain instance attribute
     would accept the write and change nothing.
     """
-    from box2d_testbed.testbed_state import DebugDrawSettings
+    from fluidfun_testbed.testbed_state import DebugDrawSettings
 
     settings = DebugDrawSettings()
     keys = [key for key, _, _ in settings.get_current()]
@@ -349,8 +349,8 @@ def test_every_debug_draw_toggle_reaches_the_c_struct():
 
 def test_all_fifteen_box2d_draw_flags_are_bound():
     """Box2D has fifteen; six were unbound and so unreachable from the UI."""
-    from box2d._box2d import ffi
-    from box2d.debug_draw import _DrawFlag
+    from fluidfun._box2d import ffi
+    from fluidfun.debug_draw import _DrawFlag
 
     struct_flags = {
         name
@@ -364,7 +364,7 @@ def test_all_fifteen_box2d_draw_flags_are_bound():
 
 
 def test_debug_draw_settings_labels_are_readable():
-    from box2d_testbed.testbed_state import DebugDrawSettings
+    from fluidfun_testbed.testbed_state import DebugDrawSettings
 
     labels = {display for _, _, display in DebugDrawSettings().get_current()}
     assert "Contact normals" in labels
@@ -376,7 +376,7 @@ def test_debug_draw_settings_labels_are_readable():
 
 def ui_properties(scenario):
     """The scenario's declared UI controls, as (name, UIProperty)."""
-    from box2d_testbed.ui import UIProperty
+    from fluidfun_testbed.ui import UIProperty
 
     found = {}
     for klass in reversed(scenario.__mro__):
@@ -476,8 +476,8 @@ def test_scenario_input_handlers_are_safe(world, category, name):
 
 
 def test_view_uses_declared_values_when_a_scenario_sets_them():
-    from box2d import Vec2, World
-    from box2d_testbed.base_test import BaseTest
+    from fluidfun import Vec2, World
+    from fluidfun_testbed.base_test import BaseTest
 
     class Framed(BaseTest, category="_Test", name="Framed"):
         camera_center = (3.0, 4.0)
@@ -500,8 +500,8 @@ def test_view_uses_declared_values_when_a_scenario_sets_them():
 
 def test_view_frames_the_moving_bodies_not_the_ground():
     """The reason framing is not simply world bounds: ground dwarfs the scene."""
-    from box2d import World
-    from box2d_testbed.base_test import BaseTest
+    from fluidfun import World
+    from fluidfun_testbed.base_test import BaseTest
 
     class Wide(BaseTest, category="_Test", name="Wide"):
         def setup(self):
@@ -523,8 +523,8 @@ def test_view_frames_the_moving_bodies_not_the_ground():
 
 def test_view_falls_back_to_the_whole_world_when_nothing_moves():
     """Query scenarios have only static geometry, which is the whole scene."""
-    from box2d import World
-    from box2d_testbed.base_test import BaseTest
+    from fluidfun import World
+    from fluidfun_testbed.base_test import BaseTest
 
     class Static(BaseTest, category="_Test", name="Static"):
         def setup(self):
@@ -545,8 +545,8 @@ def test_view_falls_back_to_the_whole_world_when_nothing_moves():
 
 
 def test_view_handles_an_empty_world():
-    from box2d import World
-    from box2d_testbed.base_test import BaseTest
+    from fluidfun import World
+    from fluidfun_testbed.base_test import BaseTest
 
     class Empty(BaseTest, category="_Test", name="Empty"):
         def setup(self):
@@ -563,8 +563,8 @@ def test_view_handles_an_empty_world():
 
 
 def test_auto_zoom_stays_within_its_bounds():
-    from box2d import World
-    from box2d_testbed.base_test import BaseTest
+    from fluidfun import World
+    from fluidfun_testbed.base_test import BaseTest
 
     class Huge(BaseTest, category="_Test", name="Huge"):
         def setup(self):
@@ -584,8 +584,8 @@ def test_auto_zoom_stays_within_its_bounds():
 
 def test_every_scenario_frames_its_moving_parts():
     """A scenario should not open looking at empty space."""
-    from box2d import World
-    from box2d_testbed.base_test import BaseTest
+    from fluidfun import World
+    from fluidfun_testbed.base_test import BaseTest
 
     for category, tests in BaseTest.registry.items():
         for name, test_cls in tests.items():
@@ -625,8 +625,8 @@ def test_every_box2d_draw_callback_is_bound():
     how the AABB toggle stayed dead after 3.2 moved bounds off draw_polygon
     onto their own DrawBoundsFcn.
     """
-    from box2d._box2d import ffi, lib
-    from box2d import DebugDraw
+    from fluidfun._box2d import ffi, lib
+    from fluidfun import DebugDraw
 
     draw = DebugDraw()
     struct_callbacks = {
@@ -647,7 +647,7 @@ def test_every_box2d_draw_callback_is_bound():
 
 def test_aabb_toggle_actually_produces_bounds():
     """The toggle was wired to a callback Box2D no longer calls for bounds."""
-    from box2d import DebugDraw, World
+    from fluidfun import DebugDraw, World
 
     class Recorder(DebugDraw):
         def __init__(self):
@@ -682,8 +682,8 @@ def test_aabb_toggle_actually_produces_bounds():
 
 def test_dynamic_shapes_reach_the_draw_callbacks():
     """Every scenario should hand over each of its moving shapes to be drawn."""
-    from box2d import DebugDraw, World
-    from box2d_testbed.base_test import BaseTest
+    from fluidfun import DebugDraw, World
+    from fluidfun_testbed.base_test import BaseTest
 
     class Counter(DebugDraw):
         def __init__(self):
@@ -733,9 +733,9 @@ def test_draw_module_keeps_its_own_file_attribute():
     path resolved into site-packages and no shader loaded: solid shapes
     stopped rendering entirely while lines and points carried on.
     """
-    from box2d_testbed import draw
+    from fluidfun_testbed import draw
 
-    assert draw.__file__.endswith(os.path.join("box2d_testbed", "draw.py")), (
+    assert draw.__file__.endswith(os.path.join("fluidfun_testbed", "draw.py")), (
         f"draw.__file__ is {draw.__file__}, not its own path"
     )
 
@@ -743,7 +743,7 @@ def test_draw_module_keeps_its_own_file_attribute():
 @needs_gui_stack
 def test_every_shader_the_testbed_loads_exists():
     """The paths are built at runtime, so a missing file fails only on launch."""
-    from box2d_testbed import draw
+    from fluidfun_testbed import draw
 
     package_dir = os.path.dirname(os.path.abspath(draw.__file__))
     source = pathlib.Path(package_dir, "draw.py").read_text()
@@ -826,7 +826,7 @@ class _StrictRenderer(DebugDraw):
 @pytest.mark.parametrize("category, name", every_scenario())
 def test_scenario_survives_being_drawn(category, name):
     """Run a scenario through a renderer as picky as the real one."""
-    from box2d import World
+    from fluidfun import World
 
     world = World()
     test = BaseTest.registry[category][name](world)
@@ -863,8 +863,8 @@ def test_the_gl_renderer_accepts_plain_tuples():
     the real methods, which is the point: a test double of the renderer could
     normalise while the renderer itself stopped.
     """
-    from box2d import Color
-    from box2d_testbed.debug_draw_gl import GLDebugDraw
+    from fluidfun import Color
+    from fluidfun_testbed.debug_draw_gl import GLDebugDraw
 
     class Batcher:
         def __init__(self):
@@ -914,7 +914,7 @@ def test_our_menus_do_not_collide_with_hello_imgui_s():
     """
     from imgui_bundle import hello_imgui
 
-    source = pathlib.Path("testbed/src/box2d_testbed/testbed.py").read_text()
+    source = pathlib.Path("testbed/src/fluidfun_testbed/testbed.py").read_text()
     ours = set(re.findall(r'imgui\.begin_menu\(\s*"([^"]+)"', source))
     assert ours, "no menus found; has the menu code moved?"
 
@@ -938,8 +938,8 @@ def test_our_menus_do_not_collide_with_hello_imgui_s():
 
 def test_reset_view_button_reframes_the_scenario():
     """The Reset View button is how you recover after panning away."""
-    from box2d import World
-    from box2d_testbed.testbed_state import state
+    from fluidfun import World
+    from fluidfun_testbed.testbed_state import state
 
     world = World()
     test = BaseTest.registry["Shapes"]["Chain Materials"](world)
@@ -957,8 +957,8 @@ def test_reset_view_button_reframes_the_scenario():
 
 def test_reset_does_not_move_the_camera():
     """Restarting a scenario keeps the view you set up, as in the C++ testbed."""
-    from box2d import World
-    from box2d_testbed.testbed_state import state
+    from fluidfun import World
+    from fluidfun_testbed.testbed_state import state
 
     world = World()
     test = BaseTest.registry["Stacking"]["Card House"](world)
@@ -973,7 +973,7 @@ def test_reset_does_not_move_the_camera():
 
 def test_reset_and_reset_view_are_the_first_two_controls():
     """They are declared on BaseTest, so every scenario gets them in order."""
-    from box2d import World
+    from fluidfun import World
 
     world = World()
     test = BaseTest.registry["Shapes"]["Wind"](world)
@@ -992,7 +992,7 @@ def test_reset_and_reset_view_are_the_first_two_controls():
 
 def test_view_declaration_is_pasteable_source():
     """The status bar's Copy button exists to move numbers into the class."""
-    from box2d_testbed.base_test import format_view_declaration
+    from fluidfun_testbed.base_test import format_view_declaration
 
     declaration = format_view_declaration(Vec2(0.75, 0.9), 4.0)
     assert declaration == "camera_center = (0.75, 0.9)\ncamera_zoom = 4.0"
@@ -1000,7 +1000,7 @@ def test_view_declaration_is_pasteable_source():
 
 def test_view_declaration_accepts_whatever_the_camera_holds():
     """state.center is a tuple after framing and a Vec2 after panning."""
-    from box2d_testbed.base_test import format_view_declaration
+    from fluidfun_testbed.base_test import format_view_declaration
 
     assert format_view_declaration((1.0, 2.0), 3.0) == format_view_declaration(
         Vec2(1.0, 2.0), 3.0
@@ -1009,7 +1009,7 @@ def test_view_declaration_accepts_whatever_the_camera_holds():
 
 def test_view_declaration_rounds_off_panning_noise():
     """Dragging leaves long floats that nobody wants pasted into source."""
-    from box2d_testbed.base_test import format_view_declaration
+    from fluidfun_testbed.base_test import format_view_declaration
 
     declaration = format_view_declaration(Vec2(-39.5123456, 19.80000001), 27.500001)
     assert declaration == "camera_center = (-39.51, 19.8)\ncamera_zoom = 27.5"
@@ -1017,8 +1017,8 @@ def test_view_declaration_rounds_off_panning_noise():
 
 def test_view_declaration_round_trips_into_a_scenario():
     """Pasting the output back must actually reproduce the framing."""
-    from box2d import World
-    from box2d_testbed.base_test import format_view_declaration
+    from fluidfun import World
+    from fluidfun_testbed.base_test import format_view_declaration
 
     declaration = format_view_declaration(Vec2(3.25, -1.5), 7.5)
 
@@ -1046,7 +1046,7 @@ def test_view_declaration_round_trips_into_a_scenario():
 
 def test_status_bar_reports_the_view_it_would_copy():
     """The readout and the button must not drift apart."""
-    source = pathlib.Path("testbed/src/box2d_testbed/testbed.py").read_text()
+    source = pathlib.Path("testbed/src/fluidfun_testbed/testbed.py").read_text()
     status = source[
         source.index("def show_status") : source.index("def show_test_list")
     ]

@@ -9,12 +9,12 @@ a live object, describes its own fields, and prints as code.
 To and from a dictionary
 ------------------------
 
-:meth:`~box2d.defdata.DefData.to_dict` writes what differs from the defaults:
+:meth:`~fluidfun.defdata.DefData.to_dict` writes what differs from the defaults:
 
 .. code-block:: python
 
     >>> import json
-    >>> from box2d import BodyDef, World
+    >>> from fluidfun import BodyDef, World
     >>> body_def = BodyDef(type="dynamic", position=(1, 2), linear_damping=0.5)
     >>> body_def.to_dict()
     {'type': 'dynamic', 'position': [1.0, 2.0], 'linear_damping': 0.5}
@@ -26,7 +26,7 @@ Points are ``[x, y]``, a rotation an angle in radians, a body type its name, a
 filter its three integers and a material a dictionary of its own.
 ``user_data`` is left out: it is the application's, and may be anything.
 
-:meth:`~box2d.defdata.DefData.from_dict` is strict, so a typing mistake in a
+:meth:`~fluidfun.defdata.DefData.from_dict` is strict, so a typing mistake in a
 file does not quietly become a default:
 
 .. code-block:: python
@@ -39,16 +39,16 @@ Shapes
 ^^^^^^
 
 A shape's description is its geometry and its own settings, so a geometry
-definition holds a :class:`~box2d.shapedef.ShapeDef` as its ``shape``, which
+definition holds a :class:`~fluidfun.shapedef.ShapeDef` as its ``shape``, which
 is for ``add_shape`` and dictionaries: a shape's ``geometry`` takes no notice
 of it. Its
 dictionary is flat, and carries a ``"kind"``, which
-:func:`~box2d.defdata.def_from_dict` reads to make the right definition.
-:meth:`~box2d.body.Body.add_shape` makes the shape from one:
+:func:`~fluidfun.defdata.def_from_dict` reads to make the right definition.
+:meth:`~fluidfun.body.Body.add_shape` makes the shape from one:
 
 .. code-block:: python
 
-    >>> from box2d import CircleDef, ShapeDef, def_from_dict
+    >>> from fluidfun import CircleDef, ShapeDef, def_from_dict
     >>> circle = CircleDef(0.5, shape=ShapeDef(density=2.0))
     >>> circle.to_dict()
     {'kind': 'circle', 'radius': 0.5, 'density': 2.0}
@@ -68,7 +68,7 @@ the body back:
 
 .. code-block:: python
 
-    >>> from box2d import RevoluteJointDef
+    >>> from fluidfun import RevoluteJointDef
     >>> other = world.add_body(body_type="dynamic", position=(2, 0))
     >>> names = {"lid": body, "box": other}
     >>> name_of = {id(b): name for name, b in names.items()}
@@ -87,7 +87,7 @@ What a missing field means
 
 A field left out means the default of whichever version reads the file, and
 Box2D's defaults do change between versions. Two things guard against that:
-:data:`~box2d.defdata.DEFAULTS_VERSION` names the set of defaults, for a file format to
+:data:`~fluidfun.defdata.DEFAULTS_VERSION` names the set of defaults, for a file format to
 write once at its top, and ``to_dict(full=True)`` writes every field, for
 archives that must mean the same thing for good. In a full dictionary a field
 worked out when the object is made, as a distance joint's rest length is, is
@@ -96,10 +96,10 @@ None.
 Reading live objects back
 -------------------------
 
-:meth:`Body.to_def <box2d.body.Body.to_def>`,
-:meth:`Shape.to_def <box2d.shape.Shape.to_def>`,
-:meth:`Chain.to_def <box2d.shape.Chain.to_def>` and
-:meth:`Joint.to_def <box2d.joint.Joint.to_def>` give the definition of
+:meth:`Body.to_def <fluidfun.body.Body.to_def>`,
+:meth:`Shape.to_def <fluidfun.shape.Shape.to_def>`,
+:meth:`Chain.to_def <fluidfun.shape.Chain.to_def>` and
+:meth:`Joint.to_def <fluidfun.joint.Joint.to_def>` give the definition of
 something already in the world, which is how to save a scene that has been
 running:
 
@@ -115,13 +115,13 @@ running:
 Values come back as written: Box2D stores 0.7 in 32 bits, and reads it back as
 0.699999988, but the definition says 0.7. Two definitions are equal when Box2D
 would make the same thing of them, so a field left out equals its default.
-:meth:`World.add_body_def <box2d.world.World.add_body_def>` makes a body from
+:meth:`World.add_body_def <fluidfun.world.World.add_body_def>` makes a body from
 what ``to_def()`` gave, and a joint comes back with ``world.add_joint``.
 What is set on an object once made and is no part of a definition, such as a
 joint's ``force_threshold``, is not read.
 
 A few settings Box2D takes when an object is made and keeps no way to read,
-and :meth:`~box2d.defdata.DefData.fields` marks each of them not ``readable``.
+and :meth:`~fluidfun.defdata.DefData.fields` marks each of them not ``readable``.
 ``to_def()`` leaves those at their defaults, whatever the object was made with:
 ``allow_fast_rotation`` on a body; ``enable_custom_filtering``,
 ``invoke_contact_creation`` and ``update_body_mass`` on a shape; and a pogo
@@ -132,12 +132,12 @@ and ``rotation`` come back as None, and mean nothing further.
 Describing the fields
 ---------------------
 
-:meth:`~box2d.defdata.DefData.fields` says what a definition holds, which is
+:meth:`~fluidfun.defdata.DefData.fields` says what a definition holds, which is
 what an inspector or a file format's schema is generated from:
 
 .. code-block:: python
 
-    >>> from box2d import WheelJointDef
+    >>> from fluidfun import WheelJointDef
     >>> hertz = {f.name: f for f in WheelJointDef.fields()}["spring_hertz"]
     >>> hertz.type, hertz.default, hertz.unit, hertz.range, hertz.readable
     ('float', 1.0, 'Hz', (0.0, inf), True)

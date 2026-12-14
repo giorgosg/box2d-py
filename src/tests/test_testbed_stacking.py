@@ -9,7 +9,7 @@ import math
 
 import pytest
 
-from box2d_testbed import tb_stacking  # noqa: F401  (registers the scenarios)
+from fluidfun_testbed import tb_stacking  # noqa: F401  (registers the scenarios)
 from testbed_scenarios import (
     assert_view_takes_in_moving_bodies,
     dynamic_bodies,

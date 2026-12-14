@@ -8,7 +8,7 @@ import re
 
 import pytest
 
-from box2d import World
+from fluidfun import World
 
 
 @pytest.fixture(autouse=True, scope="session")
@@ -47,11 +47,11 @@ def world():
 
 def collect_ignore_without_testbed():
     """The test files that need the testbed, if it is not installed: the
-    wheels are tested on their own, and box2d-testbed is another package."""
-    if importlib.util.find_spec("box2d_testbed") is not None:
+    wheels are tested on their own, and fluidfun-testbed is another package."""
+    if importlib.util.find_spec("fluidfun_testbed") is not None:
         return []
     here = pathlib.Path(__file__).parent
-    uses = re.compile(r"^(?:from|import) box2d_testbed", re.M)
+    uses = re.compile(r"^(?:from|import) fluidfun_testbed", re.M)
     return [
         path.name
         for path in here.glob("*.py")
@@ -72,7 +72,7 @@ def rebuilt_worlds_destroyed(monkeypatch):
     off, or merely slow. So the worlds are recorded where rebuilds make them.
     """
     try:
-        from box2d_testbed import base_test
+        from fluidfun_testbed import base_test
     except ImportError:  # no testbed, so no rebuilds
         yield
         return

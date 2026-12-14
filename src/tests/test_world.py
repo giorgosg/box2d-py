@@ -6,13 +6,13 @@ import os
 import time
 
 import pytest
-import box2d
-from box2d import World, AABB, HAS_THREADS
-from box2d._box2d import lib
+import fluidfun
+from fluidfun import World, AABB, HAS_THREADS
+from fluidfun._box2d import lib
 
 
 def test_import():
-    assert box2d is not None
+    assert fluidfun is not None
 
 
 def test_world_creation():
@@ -34,7 +34,7 @@ def test_world_step():
 
 def test_invalid():
     with pytest.raises(TypeError):
-        box2d.World(gravity=-10)
+        fluidfun.World(gravity=-10)
 
 
 def test_world_with_custom_gravity():
@@ -104,7 +104,7 @@ def test_world_destructor():
     """
     import gc
 
-    from box2d._box2d import ffi
+    from fluidfun._box2d import ffi
 
     world = World()
     world.new_body().build()
@@ -266,7 +266,7 @@ def test_recreate_multiple_worlds_after_destroying_active_bodies():
         new_world.destroy()
 
 
-from box2d import CollisionFilter
+from fluidfun import CollisionFilter
 
 
 def test_query_aabb_filter_player():

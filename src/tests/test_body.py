@@ -1,8 +1,8 @@
 # src/tests/test_body.py
 import pytest
-from box2d import World, Vec2, Box, Circle
-from box2d._box2d import lib
-from box2d.dataclasses import MassData
+from fluidfun import World, Vec2, Box, Circle
+from fluidfun._box2d import lib
+from fluidfun.dataclasses import MassData
 from pytest import approx
 
 
@@ -438,7 +438,7 @@ def test_polygon_shape():
 
 def test_body_properties_get_set():
     import pytest
-    from box2d import World, Vec2
+    from fluidfun import World, Vec2
 
     # Create a world with a non-zero gravity (helps testing gravity scale)
     world = World(gravity=(0, -10))

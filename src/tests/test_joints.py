@@ -3,7 +3,7 @@
 import math
 
 import pytest
-from box2d import World, Vec2, MouseJoint, RevoluteJoint
+from fluidfun import World, Vec2, MouseJoint, RevoluteJoint
 from pytest import approx
 
 
@@ -176,7 +176,7 @@ def test_revolute_joint_via_world_method(world_and_bodies):
     assert revolute_joint.is_valid is True
 
     # Check that the local anchor points match the provided values.
-    from box2d import Vec2
+    from fluidfun import Vec2
 
     assert revolute_joint.local_anchor_a == Vec2(0, 0)
     assert revolute_joint.local_anchor_b == Vec2(1, 1)

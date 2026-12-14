@@ -20,7 +20,7 @@ $ curl -X POST --data-binary @my_scenario.py https://…/s
 {"id":"cc079dc74034f6c1585e1b4a5e9d19d1398203bebfaf570ac067779c518f8d01","bytes":248,"url":"https://…/s/cc079dc74034f6c1585e1b4a5e9d19d1398203bebfaf570ac067779c518f8d01"}
 
 $ curl https://…/s/cc079dc74034f6c1585e1b4a5e9d19d1398203bebfaf570ac067779c518f8d01
-from box2d_testbed.base_test import BaseTest, UI
+from fluidfun_testbed.base_test import BaseTest, UI
 …
 ```
 

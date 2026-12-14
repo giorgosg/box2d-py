@@ -1,4 +1,4 @@
-recursive-include box2d *
+recursive-include fluidfun *
 
 # The submodule is swept in wholesale. Builds now keep their CMake trees in
 # build/cmake, but a checkout that built before that may still have one in
@@ -8,7 +8,7 @@ prune box2d/build
 
 # setup.py builds the extension from this, and src/tools is not a package.
 include src/tools/build_cffi.py
-include src/box2d/_bulk.c src/box2d/_bulk.h
+include src/fluidfun/_bulk.c src/fluidfun/_bulk.h
 
 include LICENSE
 include LICENSE-Box2D

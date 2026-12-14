@@ -1,8 +1,8 @@
 # tests/test_shape_defs.py
-"""Shape definitions are part of the public API, importable from ``box2d``.
+"""Shape definitions are part of the public API, importable from ``fluidfun``.
 
-They used to be reachable only through ``box2d.shapedef`` and
-``box2d.material``, so the samples -- which are meant to use nothing but the
+They used to be reachable only through ``fluidfun.shapedef`` and
+``fluidfun.material``, so the samples -- which are meant to use nothing but the
 public API -- reached into submodules for them.
 """
 
@@ -11,17 +11,17 @@ import math
 
 import pytest
 
-import box2d
-import box2d.shapedef
+import fluidfun
+import fluidfun.shapedef
 
 SUBMODULE_NAMES = [
-    ("box2d.shapedef", "ShapeDef"),
-    ("box2d.shapedef", "CircleDef"),
-    ("box2d.shapedef", "CapsuleDef"),
-    ("box2d.shapedef", "SegmentDef"),
-    ("box2d.shapedef", "PolygonDef"),
-    ("box2d.shapedef", "ChainDef"),
-    ("box2d.material", "SurfaceMaterial"),
+    ("fluidfun.shapedef", "ShapeDef"),
+    ("fluidfun.shapedef", "CircleDef"),
+    ("fluidfun.shapedef", "CapsuleDef"),
+    ("fluidfun.shapedef", "SegmentDef"),
+    ("fluidfun.shapedef", "PolygonDef"),
+    ("fluidfun.shapedef", "ChainDef"),
+    ("fluidfun.material", "SurfaceMaterial"),
 ]
 
 
@@ -29,8 +29,8 @@ SUBMODULE_NAMES = [
 def test_exported_from_the_package(module, name):
     """The top-level name is the submodule's class, so old imports keep working
     and isinstance checks agree whichever path a caller imported from."""
-    assert getattr(box2d, name) is getattr(importlib.import_module(module), name)
-    assert name in box2d.__all__
+    assert getattr(fluidfun, name) is getattr(importlib.import_module(module), name)
+    assert name in fluidfun.__all__
 
 
 # --- whether a polygon can be built -----------------------------------------
@@ -86,17 +86,17 @@ NOT_BUILDABLE = {
 
 @pytest.mark.parametrize("vertices", BUILDABLE.values(), ids=BUILDABLE.keys())
 def test_buildable_vertices_are_valid(vertices):
-    assert box2d.PolygonDef(vertices).is_valid
+    assert fluidfun.PolygonDef(vertices).is_valid
 
 
 @pytest.mark.parametrize("vertices", NOT_BUILDABLE.values(), ids=NOT_BUILDABLE.keys())
 def test_unbuildable_vertices_are_not_valid(vertices):
-    assert not box2d.PolygonDef(vertices).is_valid
+    assert not fluidfun.PolygonDef(vertices).is_valid
 
 
 @pytest.fixture
 def body():
-    world = box2d.World()
+    world = fluidfun.World()
     yield world.new_body().dynamic().build()
     world.destroy()
 
@@ -116,7 +116,7 @@ def _adds(body, vertices, radius=0.0, offset=(0, 0), angle=0.0):
 )
 def test_is_valid_says_whether_adding_the_polygon_succeeds(body, vertices):
     """The point of asking: is_valid is True exactly when building would work."""
-    assert box2d.PolygonDef(vertices).is_valid == _adds(body, vertices)
+    assert fluidfun.PolygonDef(vertices).is_valid == _adds(body, vertices)
 
 
 # Box2D refuses a polygon shape whose rounding radius is negative or not a
@@ -137,7 +137,7 @@ RADII = {
 @pytest.mark.parametrize("radius, valid", RADII.values(), ids=RADII.keys())
 def test_the_radius_must_be_a_size(body, radius, valid):
     triangle = BUILDABLE["triangle"]
-    assert box2d.PolygonDef(triangle, radius).is_valid == valid
+    assert fluidfun.PolygonDef(triangle, radius).is_valid == valid
     assert _adds(body, triangle, radius or 0.0) == valid
 
 
@@ -156,16 +156,16 @@ PLACEMENTS = {
     "huge angle": ({"angle": 1e39}, True),
     "angle that is not a number": ({"angle": math.nan}, False),
     "infinite angle": ({"angle": math.inf}, False),
-    "rotation": ({"angle": box2d.Rot(1.0)}, True),
-    "rotation that is not a number": ({"angle": box2d.Rot(math.nan)}, False),
-    "rotation as a Box2D struct": ({"angle": box2d.Rot(1.0).b2Rot}, True),
+    "rotation": ({"angle": fluidfun.Rot(1.0)}, True),
+    "rotation that is not a number": ({"angle": fluidfun.Rot(math.nan)}, False),
+    "rotation as a Box2D struct": ({"angle": fluidfun.Rot(1.0).b2Rot}, True),
 }
 
 
 @pytest.mark.parametrize("placement, valid", PLACEMENTS.values(), ids=PLACEMENTS.keys())
 def test_the_placed_polygon_must_be_finite(body, placement, valid):
     triangle = BUILDABLE["triangle"]
-    polygon = box2d.PolygonDef(
+    polygon = fluidfun.PolygonDef(
         triangle, offset=placement.get("offset"), rotation=placement.get("angle")
     )
     assert polygon.is_valid == valid

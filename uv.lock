@@ -4,8 +4,8 @@ requires-python = ">=3.12"
 
 [manifest]
 members = [
-    "box2d-python",
-    "box2d-testbed",
+    "fluidfun-python",
+    "fluidfun-testbed",
 ]
 
 [[package]]
@@ -24,65 +24,6 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/7d/6b/d52e42361e1aa00709585ecc30b3f9684b3ab62530771402248b1b1d6240/babel-2.17.0.tar.gz", hash = "sha256:0c54cffb19f690cdcc52a3b50bcbf71e07a808d1c80d549f2459b9d2cf0afb9d", size = 9951852, upload-time = "2025-02-01T15:17:41.026Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/b7/b8/3fe70c75fe32afc4bb507f75563d39bc5642255d1d94f1f23604725780bf/babel-2.17.0-py3-none-any.whl", hash = "sha256:4d0b53093fdfb4b21c92b5213dba5a1b23885afa8383709427046b21c366e5f2", size = 10182537, upload-time = "2025-02-01T15:17:37.39Z" },
-]
-
-[[package]]
-name = "box2d-python"
-version = "3.2.0rc1"
-source = { editable = "." }
-dependencies = [
-    { name = "cffi" },
-]
-
-[package.optional-dependencies]
-dev = [
-    { name = "pcpp" },
-    { name = "pre-commit" },
-    { name = "pyright" },
-    { name = "pytest" },
-    { name = "ruff" },
-    { name = "setuptools" },
-    { name = "sphinx" },
-    { name = "sphinx-rtd-theme" },
-]
-testbed = [
-    { name = "box2d-testbed" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "box2d-testbed", marker = "extra == 'testbed'", editable = "testbed" },
-    { name = "cffi", specifier = ">=1.16.0" },
-    { name = "pcpp", marker = "extra == 'dev'", specifier = ">=1.30" },
-    { name = "pre-commit", marker = "extra == 'dev'" },
-    { name = "pyright", marker = "extra == 'dev'", specifier = "==1.1.414" },
-    { name = "pytest", marker = "extra == 'dev'" },
-    { name = "ruff", marker = "extra == 'dev'", specifier = "==0.16.10" },
-    { name = "setuptools", marker = "extra == 'dev'", specifier = ">=75.8.0" },
-    { name = "sphinx", marker = "extra == 'dev'" },
-    { name = "sphinx-rtd-theme", marker = "extra == 'dev'" },
-]
-provides-extras = ["testbed", "dev"]
-
-[[package]]
-name = "box2d-testbed"
-version = "3.2.0rc1"
-source = { editable = "testbed" }
-dependencies = [
-    { name = "box2d-python" },
-    { name = "imgui-bundle" },
-    { name = "numpy" },
-    { name = "pyopengl" },
-    { name = "pyopengl-accelerate" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "box2d-python", editable = "." },
-    { name = "imgui-bundle", specifier = ">=1.92.4" },
-    { name = "numpy" },
-    { name = "pyopengl" },
-    { name = "pyopengl-accelerate" },
 ]
 
 [[package]]
@@ -205,6 +146,65 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/dc/9c/0b15fb47b464e1b663b1acd1253a062aa5feecb07d4e597daea542ebd2b5/filelock-3.17.0.tar.gz", hash = "sha256:ee4e77401ef576ebb38cd7f13b9b28893194acc20a8e68e18730ba9c0e54660e", size = 18027, upload-time = "2025-01-21T20:04:49.099Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/89/ec/00d68c4ddfedfe64159999e5f8a98fb8442729a63e2077eb9dcd89623d27/filelock-3.17.0-py3-none-any.whl", hash = "sha256:533dc2f7ba78dc2f0f531fc6c4940addf7b70a481e269a5a3b93be94ffbe8338", size = 16164, upload-time = "2025-01-21T20:04:47.734Z" },
+]
+
+[[package]]
+name = "fluidfun-python"
+version = "3.2.0rc1"
+source = { editable = "." }
+dependencies = [
+    { name = "cffi" },
+]
+
+[package.optional-dependencies]
+dev = [
+    { name = "pcpp" },
+    { name = "pre-commit" },
+    { name = "pyright" },
+    { name = "pytest" },
+    { name = "ruff" },
+    { name = "setuptools" },
+    { name = "sphinx" },
+    { name = "sphinx-rtd-theme" },
+]
+testbed = [
+    { name = "fluidfun-testbed" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "cffi", specifier = ">=1.16.0" },
+    { name = "fluidfun-testbed", marker = "extra == 'testbed'", editable = "testbed" },
+    { name = "pcpp", marker = "extra == 'dev'", specifier = ">=1.30" },
+    { name = "pre-commit", marker = "extra == 'dev'" },
+    { name = "pyright", marker = "extra == 'dev'", specifier = "==1.1.414" },
+    { name = "pytest", marker = "extra == 'dev'" },
+    { name = "ruff", marker = "extra == 'dev'", specifier = "==0.16.10" },
+    { name = "setuptools", marker = "extra == 'dev'", specifier = ">=75.8.0" },
+    { name = "sphinx", marker = "extra == 'dev'" },
+    { name = "sphinx-rtd-theme", marker = "extra == 'dev'" },
+]
+provides-extras = ["testbed", "dev"]
+
+[[package]]
+name = "fluidfun-testbed"
+version = "3.2.0rc1"
+source = { editable = "testbed" }
+dependencies = [
+    { name = "fluidfun-python" },
+    { name = "imgui-bundle" },
+    { name = "numpy" },
+    { name = "pyopengl" },
+    { name = "pyopengl-accelerate" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "fluidfun-python", editable = "." },
+    { name = "imgui-bundle", specifier = ">=1.92.4" },
+    { name = "numpy" },
+    { name = "pyopengl" },
+    { name = "pyopengl-accelerate" },
 ]
 
 [[package]]

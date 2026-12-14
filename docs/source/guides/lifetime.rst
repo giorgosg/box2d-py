@@ -15,7 +15,7 @@ without keeping them:
 
 .. code-block:: python
 
-    from box2d import World
+    from fluidfun import World
 
     world = World()
     ground = world.new_body().static().box(20, 1).build()
@@ -53,14 +53,14 @@ Destroying a shape updates its body's mass, unless ``update_body_mass=False``
 is passed to save the work when removing several, and destroying a joint wakes
 both its bodies. Destroying something a second time does nothing.
 
-:meth:`~box2d.world.World.destroy` destroys the world and everything in it,
+:meth:`~fluidfun.world.World.destroy` destroys the world and everything in it,
 which is much faster than destroying its contents one by one.
 
 Using what has been destroyed
 -----------------------------
 
 A handle whose object has been destroyed -- by its own ``destroy()``, or with
-its body or its world -- raises :exc:`~box2d.lifetime.DestroyedError`, a
+its body or its world -- raises :exc:`~fluidfun.lifetime.DestroyedError`, a
 :class:`RuntimeError`, when it is used. ``is_valid`` asks without raising:
 
 .. code-block:: python
@@ -72,7 +72,7 @@ its body or its world -- raises :exc:`~box2d.lifetime.DestroyedError`, a
     >>> hinge.current_angle
     Traceback (most recent call last):
       ...
-    box2d.lifetime.DestroyedError: This joint has been destroyed and can no longer be used.
+    fluidfun.lifetime.DestroyedError: This joint has been destroyed and can no longer be used.
 
 ``user_data`` is the exception: it stays readable, since it is the
 application's and not Box2D's.
@@ -92,7 +92,7 @@ as Python objects, and every use of one that needs Box2D raises:
     >>> left.position
     Traceback (most recent call last):
       ...
-    box2d.lifetime.DestroyedError: This body has been destroyed and can no longer be used.
+    fluidfun.lifetime.DestroyedError: This body has been destroyed and can no longer be used.
 
 A world is also destroyed when Python collects it. But each body refers to its
 world, and a world to its bodies, so a world with anything in it is collected
@@ -105,8 +105,8 @@ Not during a step
 -----------------
 
 Nothing can be created or destroyed while the world is stepping, which is when
-Box2D calls the world's callbacks: :attr:`~box2d.world.World.custom_filter`,
-:attr:`~box2d.world.World.pre_solve` and the others described in
+Box2D calls the world's callbacks: :attr:`~fluidfun.world.World.custom_filter`,
+:attr:`~fluidfun.world.World.pre_solve` and the others described in
 :doc:`callbacks_threading`. Box2D would ignore a
 destroy then and fail a create, so box2d-py raises :class:`RuntimeError`
 instead, as it does for a step from inside a step:
@@ -162,7 +162,7 @@ Invalid input
 -------------
 
 Box2D checks the arguments it is given. One it rejects raises
-:exc:`~box2d.InvalidInputError` from the call that passed it, naming the Box2D
+:exc:`~fluidfun.InvalidInputError` from the call that passed it, naming the Box2D
 function and the check that failed, and the world is left as it was:
 
 .. code-block:: python
@@ -172,7 +172,7 @@ function and the check that failed, and the world is left as it was:
     >>> box.linear_velocity = (math.nan, 0)
     Traceback (most recent call last):
       ...
-    box2d.InvalidInputError: b2Body_SetLinearVelocity rejected its input: b2IsValidVec2( linearVelocity )
+    fluidfun.InvalidInputError: b2Body_SetLinearVelocity rejected its input: b2IsValidVec2( linearVelocity )
     >>> box.linear_velocity
     Vec2(0.0, 0.0)
 
@@ -181,7 +181,7 @@ show it by the field concerned, as an inspector does:
 
 .. code-block:: python
 
-    >>> from box2d import BodyDef, InvalidInputError
+    >>> from fluidfun import BodyDef, InvalidInputError
     >>> try:
     ...     world.add_body_def(BodyDef(linear_damping=-1))
     ... except InvalidInputError as error:
@@ -213,8 +213,8 @@ Logging
 -------
 
 Box2D's other messages are warnings rather than errors, and go to the
-:mod:`logging` logger named ``box2d``: a body whose velocity has become
+:mod:`logging` logger named ``fluidfun``: a body whose velocity has become
 infinite or not a number, for instance, is reported as ``unstable`` followed
 by its name. With no logging configured, Python prints warnings to standard
-error. ``logging.getLogger("box2d")`` is the logger to configure to send them
+error. ``logging.getLogger("fluidfun")`` is the logger to configure to send them
 elsewhere or silence them.

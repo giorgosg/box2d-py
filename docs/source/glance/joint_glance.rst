@@ -386,7 +386,7 @@ A pendulum on a hinge, and a wheel on a sprung axle:
 
 .. code-block:: python
 
-    from box2d import World
+    from fluidfun import World
 
     world = World(gravity=(0, -10))
     ground = world.new_body().static().box(40, 1).build()
@@ -416,7 +416,7 @@ once it is made:
 
 .. code-block:: python
 
-    >>> from box2d import RevoluteJointDef
+    >>> from fluidfun import RevoluteJointDef
     >>> door = world.new_body().dynamic().position(8, 3).box(0.2, 4).build()
     >>> definition = RevoluteJointDef(ground, door, anchor=(8, 1))
     >>> door_hinge = world.add_joint(definition)

@@ -8,8 +8,8 @@ boxes that had come to rest sitting still on a running belt.
 
 import pytest
 
-from box2d import Polygon, PolygonDef
-from box2d_testbed import tb_shapes  # noqa: F401  (registers the scenarios)
+from fluidfun import Polygon, PolygonDef
+from fluidfun_testbed import tb_shapes  # noqa: F401  (registers the scenarios)
 from testbed_scenarios import dynamic_bodies, run, scenario
 
 

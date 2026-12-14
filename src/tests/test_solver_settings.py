@@ -4,8 +4,8 @@ fallback, and the build's version and SIMD support."""
 
 import pytest
 
-import box2d
-from box2d import World, HAS_THREADS
+import fluidfun
+from fluidfun import World, HAS_THREADS
 
 STEP = 1 / 60
 
@@ -42,11 +42,11 @@ def stepped_hash(steps=90, **world_args):
 
 
 def test_box2d_version_is_reported():
-    assert box2d.BOX2D_VERSION >= (3, 2, 0)
+    assert fluidfun.BOX2D_VERSION >= (3, 2, 0)
 
 
 def test_avx2_support_is_reported():
-    assert isinstance(box2d.HAS_AVX2, bool)
+    assert isinstance(fluidfun.HAS_AVX2, bool)
 
 
 # --- restitution ------------------------------------------------------------
