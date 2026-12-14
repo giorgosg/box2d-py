@@ -79,14 +79,16 @@ def test_emscripten_is_detected(environment):
     assert build.EMSCRIPTEN is True
 
 
-def test_the_extension_links_only_box2d():
-    """Box2D 3.2 runs its own thread pool, so there is no scheduler to link.
+def test_the_extension_links_only_fluidfun():
+    """fluidfun builds Box2D and its liquids into one library, libfluidfun.
+
+    Box2D 3.2 runs its own thread pool, so there is no scheduler to link.
 
     Linux adds pthread for that pool; glibc before 2.34, which manylinux2014
     is, keeps it out of libc.
     """
     config = load_build_module({}).link_config()
-    expected = ["box2d"]
+    expected = ["fluidfun"]
     if platform.system() not in ("Windows", "Darwin"):
         expected.append("pthread")
     assert config["libraries"] == expected
@@ -95,7 +97,7 @@ def test_the_extension_links_only_box2d():
 def test_a_webassembly_build_links_no_threads():
     """Box2D is built without threads there, so pthread is not wanted."""
     config = load_build_module({"BOX2D_PY_EMSCRIPTEN": "1"}).link_config()
-    assert config["libraries"] == ["box2d"]
+    assert config["libraries"] == ["fluidfun"]
 
 
 def test_the_declarations_are_box2ds_api():

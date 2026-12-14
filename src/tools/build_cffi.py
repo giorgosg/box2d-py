@@ -216,7 +216,7 @@ def _preprocess_box2d_headers():
     # not in it to be declared.
     preprocessor.define("BOX2D_EXPORT")
     preprocessor.define("NDEBUG")
-    preprocessor.parse('#include "box2d/box2d.h"\n', "<box2d-py>")
+    preprocessor.parse('#include "box2d/fluidfun.h"\n', "<box2d-py>")
 
     output = io.StringIO()
     preprocessor.write(output)
@@ -240,7 +240,8 @@ def cdef_source():
 
 def link_config():
     """The libraries the extension links, and where they are."""
-    libraries = ["box2d"]
+    # fluidfun builds Box2D and its liquids into one library, named for the fork.
+    libraries = ["fluidfun"]
     # Box2D's thread pool is POSIX threads outside Windows. macOS has them in
     # its C library; on Linux, glibc before 2.34 -- which manylinux2014 is --
     # keeps them in libpthread. WebAssembly is built without them.
@@ -255,7 +256,7 @@ def ffibuilder():
     ffi.cdef(cdef_source())
     ffi.set_source(
         "box2d._box2d",
-        '#include "box2d/box2d.h"\n#include "_bulk.h"\n',
+        '#include "box2d/fluidfun.h"\n#include "_bulk.h"\n',
         # Relative, as setuptools wants sources: the build runs from the root.
         sources=["src/box2d/_bulk.c"],
         include_dirs=[os.path.join(BOX2D_DIR, "include"), BULK_DIR],

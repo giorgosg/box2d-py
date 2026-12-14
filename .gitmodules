@@ -1,4 +1,4 @@
 [submodule "box2d"]
 	path = box2d
-	url = https://github.com/erincatto/box2d.git
+	url = https://github.com/giorgosg/fluidfun.git
 	ignore = untracked

@@ -61,6 +61,21 @@ class Profile:
     bullets: float = 0.0
     sleep_islands: float = 0.0
     sensors: float = 0.0
+    #: The fluid's step, part of ``step``. Its substeps run inside the
+    #: solver's but are left out of ``solve``. Zero without a fluid.
+    fluid: float = 0.0
+    #: Before the substeps: spawns, emitters, gathering shapes near liquid.
+    fluid_prepare: float = 0.0
+    #: Sorting particles into the grid, every substep.
+    fluid_sort: float = 0.0
+    #: Density relaxation, viscosity and springs.
+    fluid_density: float = 0.0
+    #: Collision with shapes and the velocity update.
+    fluid_collide: float = 0.0
+    #: Deciding what liquid sleeps and wakes.
+    fluid_sleep: float = 0.0
+    #: After the substeps, changing particle sizes.
+    fluid_sizes: float = 0.0
 
     @classmethod
     def from_b2Profile(cls, profile: Any) -> "Profile":
@@ -100,6 +115,7 @@ class Counters:
             than log2(proxy count) is unbalanced and slow to query.
         task_count: Tasks the step was split into, which is how the work was
             spread across workers.
+        enqueue_count: Times the step handed work to the task system.
         color_counts: Contacts per solver graph colour. Constraints in one
             colour are solved in parallel, so an even spread parallelises well
             and everything landing in one colour does not.
@@ -117,6 +133,7 @@ class Counters:
     static_tree_height: int = 0
     tree_height: int = 0
     task_count: int = 0
+    enqueue_count: int = 0
     color_counts: Optional[List[int]] = None
     awake_contact_count: int = 0
     recycled_contact_count: int = 0
