@@ -36,15 +36,22 @@ from ._fixed_attributes import FixedAttributes
 from .accessors import B2Accessor, b2_bool, b2_float, b2_int
 from .defdata import NON_NEGATIVE, DefData, _f, _short_values
 from .lifetime import IdRef, _IdTable, is_live, join_world, raw_id
-from .math import Rot, Vec2, VectorLike
+from .body import Body
+from .math import AABB, Rot, Vec2, VectorLike
+from .query import ShapeProxy
+from .shape import Shape
 
 if TYPE_CHECKING:
     from .shapedef import BoxDef, PolygonDef
     from .world import World
 
 __all__ = [
+    "MAX_EMITTERS",
     "MAX_LIQUIDS",
     "PARTICLE_FIELDS",
+    "Emitter",
+    "EmitterDef",
+    "Region",
     "Fluid",
     "FluidDef",
     "FluidParticles",
@@ -57,6 +64,17 @@ __all__ = [
 #: preprocessing the headers leaves out, so it is repeated here; a test reads
 #: the header to keep the two the same.
 MAX_LIQUIDS: int = 16
+
+#: The most emitters one fluid can hold, ``B2_MAX_EMITTERS``; repeated here
+#: for the same reason.
+MAX_EMITTERS: int = 32
+
+#: What the region calls take: a box, a shape where it is now, or a shape
+#: proxy in world coordinates.
+Region = Union[AABB, Shape, ShapeProxy]
+
+#: Every particle a region holds, for ``max_count``.
+_ALL = 2**31 - 1
 
 _default_fluid_def = lib.b2DefaultFluidDef()
 _default_liquid_def = lib.b2DefaultLiquidDef()
@@ -317,6 +335,64 @@ class LiquidDef(DefData):
         return cls.from_b2LiquidDef(_PRESETS["dough"]())
 
 
+_default_emitter_def = lib.b2DefaultEmitterDef()
+
+
+@dataclass(repr=False, eq=False)
+class EmitterDef(DefData):
+    """A mouth liquid comes out of, fluidfun's ``b2EmitterDef``.
+
+    The default is a mouth fixed in the world from the origin to one metre
+    along x, emitting nothing until given a velocity.
+
+    Attributes:
+        body: The body the mouth rides, or None for one fixed in the world.
+            With a body, the points and velocity are in its frame, so the
+            mouth moves and turns with it, and the liquid leaves with the
+            body's own velocity added. The emitter ends when its body is
+            destroyed.
+        point1: One end of the mouth; liquid comes out across the segment.
+        point2: The other end.
+        velocity: Velocity of the liquid as it leaves, relative to the
+            mouth. Only the part across the mouth carries liquid out: the
+            flow is that speed times the mouth's length.
+        enabled: An emitter not enabled adds nothing and keeps its place in
+            the stream.
+    """
+
+    body: Optional[Body] = None
+    point1: VectorLike = Vec2.from_b2Vec2(_default_emitter_def.point1)
+    point2: VectorLike = Vec2.from_b2Vec2(_default_emitter_def.point2)
+    velocity: VectorLike = Vec2.from_b2Vec2(_default_emitter_def.velocity)
+    enabled: bool = _default_emitter_def.enabled
+
+    _c_struct = "b2EmitterDef"
+    _table = {
+        "body": _f("body", live=None, c="bodyId"),
+        "point1": _f("vec2", "m", c="point1"),
+        "point2": _f("vec2", "m", c="point2"),
+        "velocity": _f("vec2", "m/s", c="velocity"),
+        "enabled": _f("bool", c="enabled"),
+    }
+
+    def __post_init__(self) -> None:
+        self.point1 = Vec2(self.point1)
+        self.point2 = Vec2(self.point2)
+        self.velocity = Vec2(self.velocity)
+
+    @property
+    def b2EmitterDef(self) -> Any:
+        """This definition as fluidfun's C structure."""
+        emitter_def = lib.b2DefaultEmitterDef()
+        if self.body is not None:
+            emitter_def.bodyId = self.body._body_id
+        emitter_def.point1 = _pos(self.point1)
+        emitter_def.point2 = _pos(self.point2)
+        emitter_def.velocity = _vec(self.velocity)
+        emitter_def.enabled = bool(self.enabled)
+        return emitter_def
+
+
 # -- what a fluid reports --------------------------------------------------------------
 
 #: Typecodes for array.array, by C element size.
@@ -468,6 +544,26 @@ def _pos(value: VectorLike) -> Any:
 
 def _vec(value: VectorLike) -> Any:
     return Vec2(value).b2Vec2[0]
+
+
+def _region(region: Region) -> Any:
+    """``region`` as fluidfun's ``b2FluidRegion``."""
+    if isinstance(region, AABB):
+        return lib.b2MakeBoxRegion(_pos(region.lower), _pos(region.upper))
+    if isinstance(region, Shape):
+        return lib.b2MakeShapeRegion(region._shape_id)
+    if isinstance(region, ShapeProxy):
+        return lib.b2MakeProxyRegion(_pos((0, 0)), region.b2ShapeProxy)
+    raise TypeError(
+        f"a region is an AABB, a Shape or a ShapeProxy, not {type(region).__name__}"
+    )
+
+
+def _liquid_id(liquid: Optional["Liquid"]) -> Any:
+    """A liquid's id, or the null id for every liquid."""
+    if liquid is None:
+        return ffi.new("b2LiquidId*")[0]
+    return liquid._liquid_id
 
 
 class Fluid(FixedAttributes):
@@ -663,6 +759,123 @@ class Fluid(FixedAttributes):
             ffi.memmove(ffi.from_buffer(target), source, length * target.itemsize)
         return result
 
+    # -- acting on a region ------------------------------------------------------
+    #
+    # Each acts once, between steps, on the particles whose centres are in the
+    # region, of one liquid or of all of them, and returns how many it acted
+    # on. There is no lasting force: a fan or a current is a call made before
+    # every step, often on a sensor shape.
+
+    def remove(
+        self,
+        region: Region,
+        liquid: Optional["Liquid"] = None,
+        max_count: Optional[int] = None,
+    ) -> int:
+        """Remove the particles inside ``region``.
+
+        A drain is a sensor shape emptied every step; with ``max_count`` it
+        is a pump with a steady flow. When there are more than ``max_count``,
+        the first in the fluid's own order go: row by row up the y axis.
+
+        Args:
+            region: An :class:`.AABB`, a :class:`.Shape` (wherever it is
+                now; a circle, capsule or polygon, which may be a sensor) or
+                a :class:`.ShapeProxy` in world coordinates.
+            liquid: Only this liquid's particles; every liquid's when None.
+            max_count: At most this many; all of them when None.
+
+        Returns:
+            int: How many went. The others keep their ids.
+        """
+        count = _ALL if max_count is None else int(max_count)
+        return lib.b2Fluid_Remove(
+            self._fluid_id, _liquid_id(liquid), _region(region), count
+        )
+
+    def accelerate(
+        self,
+        region: Region,
+        velocity_change: VectorLike,
+        liquid: Optional["Liquid"] = None,
+    ) -> int:
+        """Add ``velocity_change`` to every particle inside ``region``.
+
+        Called once it is an impulse; called every step with an acceleration
+        times the step's time it is a steady force, such as wind. It pushes
+        particles only: a body moves only through the liquid that reaches it.
+
+        Returns:
+            int: How many particles it changed.
+        """
+        return lib.b2Fluid_Accelerate(
+            self._fluid_id, _liquid_id(liquid), _region(region), _vec(velocity_change)
+        )
+
+    def blend_velocity(
+        self,
+        region: Region,
+        velocity: VectorLike,
+        share: float,
+        liquid: Optional["Liquid"] = None,
+    ) -> int:
+        """Move the velocity of every particle inside ``region`` toward
+        ``velocity``, by ``share``: 0 changes nothing, 1 sets it.
+
+        A share below 1 called every step is a drag toward that velocity: a
+        current, or still air. The share is per call, so the same share at a
+        different step time drags at a different rate.
+
+        Returns:
+            int: How many particles it changed.
+        """
+        return lib.b2Fluid_BlendVelocity(
+            self._fluid_id,
+            _liquid_id(liquid),
+            _region(region),
+            _vec(velocity),
+            float(share),
+        )
+
+    def explode(
+        self,
+        position: VectorLike,
+        radius: float,
+        impulse_per_length: float,
+        falloff: Optional[float] = None,
+        mask: Optional[int] = None,
+    ) -> int:
+        """Throw the liquid, and only the liquid, away from ``position``.
+
+        :meth:`.World.explode` throws the liquid as well as bodies; this
+        leaves the bodies alone. Particles within ``radius`` get the full
+        push, fading to nothing over ``falloff``. Liquid casts no shadow, so
+        particles deep in a pool are pushed as hard as those facing the
+        blast.
+
+        Args:
+            position: Centre of the explosion.
+            radius: Where the push starts to fade.
+            impulse_per_length: As for :meth:`.World.explode`: liquid as wide
+                as the blast is thrown as hard as a body as wide would be.
+            falloff: Distance the push fades over past ``radius``; Box2D's
+                default when None.
+            mask: Only liquids whose ``category_bits`` this includes are
+                thrown; all of them when None.
+
+        Returns:
+            int: How many particles it pushed.
+        """
+        explosion = ffi.new("b2ExplosionDef*", lib.b2DefaultExplosionDef())
+        explosion.position = _pos(position)
+        explosion.radius = float(radius)
+        explosion.impulsePerLength = float(impulse_per_length)
+        if falloff is not None:
+            explosion.falloff = float(falloff)
+        if mask is not None:
+            explosion.maskBits = int(mask)
+        return lib.b2Fluid_Explode(self._fluid_id, explosion)
+
     @property
     def profile(self) -> FluidProfile:
         """How long the fluid's last step took, part by part."""
@@ -686,6 +899,7 @@ class Liquid(FixedAttributes):
         self._fluid = fluid
         join_world(self, fluid.world)
         self._liquid_id = liquid_id
+        self._emitters = _IdTable("emitter")
 
     @property
     def fluid(self) -> Fluid:
@@ -743,6 +957,61 @@ class Liquid(FixedAttributes):
         lib.b2Liquid_SetCohesionBetween(
             self._liquid_id, other._liquid_id, float(cohesion)
         )
+
+    # -- emitters -------------------------------------------------------------------
+
+    def create_emitter(
+        self, emitter_def: Optional[EmitterDef] = None, **fields: Any
+    ) -> "Emitter":
+        """Add a mouth this liquid comes out of.
+
+        Before each step the world adds as many rows of particles across the
+        mouth as the liquid has travelled since the last row, so the stream
+        is as dense as a spawn at any step time and speed. It stops quietly
+        while the fluid is full, and ends when this liquid or its body goes.
+
+        Args:
+            emitter_def: Where it is and how fast liquid leaves it.
+            **fields: :class:`EmitterDef` fields, set over ``emitter_def``.
+
+        Raises:
+            ValueError: If the fluid already has :data:`MAX_EMITTERS`.
+            InvalidInputError: If a point or the velocity is not finite, or
+                the body is not of this world.
+            RuntimeError: If called from a world callback during a step.
+
+        Example:
+            >>> from fluidfun import World
+            >>> world = World()
+            >>> water = world.create_fluid().create_liquid()
+            >>> tap = water.create_emitter(
+            ...     point1=(0, 2), point2=(0.5, 2), velocity=(0, -2))
+            >>> for _ in range(30):
+            ...     world.step(1 / 60, 4)
+            >>> world.fluid.particle_count > 0
+            True
+        """
+        if emitter_def is None:
+            emitter_def = EmitterDef()
+        if fields:
+            emitter_def = dataclasses.replace(emitter_def, **fields)
+        self._fluid.world._refuse_while_locked("emitter", "create")
+        c_def = ffi.new("b2EmitterDef*", emitter_def.b2EmitterDef)
+        emitter_id = lib.b2CreateEmitter(self._liquid_id, c_def)
+        if emitter_id.index1 == 0:  # b2_nullEmitterId
+            raise ValueError(f"a fluid holds at most {MAX_EMITTERS} emitters")
+        emitter = Emitter(self, emitter_id)
+        self._emitters.add(emitter_id, emitter)
+        return emitter
+
+    @property
+    def emitters(self) -> list["Emitter"]:
+        """This liquid's emitters that still exist, in the order made."""
+        _ = self._liquid_id  # raises once the liquid is gone
+        for key, emitter in list(self._emitters.items()):
+            if not emitter.is_valid:
+                del self._emitters[key]
+        return list(self._emitters.values())
 
     # -- spawning ------------------------------------------------------------------
     #
@@ -802,3 +1071,79 @@ class Liquid(FixedAttributes):
         return lib.b2Liquid_SpawnPolygon(
             self._liquid_id, _pos(origin), rot.b2Rot[0], c_polygon, _vec(velocity)
         )
+
+
+class Emitter(FixedAttributes):
+    """A mouth a liquid comes out of. Made by :meth:`Liquid.create_emitter`.
+
+    It ends when its liquid, its fluid, its body or its world is destroyed.
+    """
+
+    #: Any Python object the application wants kept with this emitter.
+    user_data = None
+
+    _emitter_id = IdRef(lib.b2Emitter_IsValid, "emitter")
+
+    def __init__(self, liquid: Liquid, emitter_id: Any) -> None:
+        """Wrap an emitter Box2D has made. Use :meth:`Liquid.create_emitter`."""
+        self._liquid = liquid
+        join_world(self, liquid.fluid.world)
+        self._emitter_id = emitter_id
+
+    @property
+    def liquid(self) -> Liquid:
+        """The liquid that comes out of it."""
+        return self._liquid
+
+    @property
+    def is_valid(self) -> bool:
+        """Whether this emitter still exists."""
+        return is_live(self, "_emitter_id", lib.b2Emitter_IsValid)
+
+    def destroy(self) -> None:
+        """Remove this emitter. Its liquid stays. Destroying one already
+        gone does nothing.
+
+        Raises:
+            RuntimeError: If called from a world callback during a step.
+        """
+        if not self.is_valid:
+            return
+        self._liquid.fluid.world._refuse_while_locked("emitter")
+        lib.b2DestroyEmitter(self._emitter_id)
+        self._liquid._emitters.remove(raw_id(self, "_emitter_id"))
+
+    def to_def(self) -> EmitterDef:
+        """Its settings now, as an :class:`EmitterDef`."""
+        c_def = lib.b2Emitter_GetDef(self._emitter_id)
+        body = None
+        if c_def.bodyId.index1 != 0:
+            body = self._liquid.fluid.world._bodies.find(c_def.bodyId)
+        return EmitterDef(
+            body=body,
+            point1=_short_values(Vec2(c_def.point1.x, c_def.point1.y)),
+            point2=_short_values(Vec2(c_def.point2.x, c_def.point2.y)),
+            velocity=_short_values(Vec2(c_def.velocity.x, c_def.velocity.y)),
+            enabled=bool(c_def.enabled),
+        )
+
+    def set_def(self, emitter_def: EmitterDef) -> None:
+        """Change it between steps, its body included. It keeps how far the
+        liquid has gone since its last row.
+
+        Raises:
+            InvalidInputError: As :meth:`Liquid.create_emitter`.
+        """
+        c_def = ffi.new("b2EmitterDef*", emitter_def.b2EmitterDef)
+        lib.b2Emitter_SetDef(self._emitter_id, c_def)
+
+    @property
+    def enabled(self) -> bool:
+        """Whether it emits. One not enabled keeps its place in the stream."""
+        return bool(lib.b2Emitter_GetDef(self._emitter_id).enabled)
+
+    @enabled.setter
+    def enabled(self, value: bool) -> None:
+        c_def = ffi.new("b2EmitterDef*", lib.b2Emitter_GetDef(self._emitter_id))
+        c_def.enabled = bool(value)
+        lib.b2Emitter_SetDef(self._emitter_id, c_def)

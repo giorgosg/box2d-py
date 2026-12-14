@@ -354,27 +354,16 @@ NOT_BOUND = {
 JOINT_CREATE = re.compile(r"b2Create(\w+Joint)$")
 
 #: fluidfun checks its definitions in helpers, by the definition each checks.
-HELPER_DEFINITION = {"IsValidFluidDef": "Fluid", "IsValidLiquidDef": "Liquid"}
+HELPER_DEFINITION = {
+    "IsValidFluidDef": "Fluid",
+    "IsValidLiquidDef": "Liquid",
+    "IsValidEmitterDef": "Emitter",
+    # Box2D's own explosion definition, which has no table.
+    "b2Fluid_Explode": "Explosion",
+}
 
 #: fluidfun's tuning checks, through a pointer to def->tuning.
 TUNING = re.compile(r"(?<![\w>.])t->")
-
-#: fluidfun functions bound in a later step: emitters, explosions, pushes.
-LATER = {
-    "IsValidEmitterDef",
-    "b2Fluid_Explode",
-    "b2Fluid_Accelerate",
-    "b2Fluid_BlendVelocity",
-}
-
-
-def not_later(sites_found):
-    return [
-        pytest.param(*site, marks=pytest.mark.skip(reason="bound in a later step"))
-        if site[0] in LATER
-        else site
-        for site in sites_found
-    ]
 
 
 def sites():
@@ -436,17 +425,15 @@ def about_definition(condition):
 
 
 def in_definitions():
-    return not_later([site for site in sites() if about_definition(site[2])])
+    return [site for site in sites() if about_definition(site[2])]
 
 
 def in_arguments():
-    return not_later(
-        [
-            site
-            for site in sites()
-            if not about_definition(site[2]) and hasattr(raw_lib, site[0])
-        ]
-    )
+    return [
+        site
+        for site in sites()
+        if not about_definition(site[2]) and hasattr(raw_lib, site[0])
+    ]
 
 
 @needs_source
@@ -472,6 +459,8 @@ def test_every_definition_check_has_an_answer(function, parameters, condition):
         assert field is None
     elif function == "b2CreateWorld":
         assert field == ("gravity" if "gravity" in condition else None)
+    elif function == "b2Fluid_Explode":
+        assert field in inspect.signature(fluidfun.Fluid.explode).parameters
     else:
         table = _structs[_struct_name(definition_of(function))]
         assert field in {each.name for each in table.fields()}

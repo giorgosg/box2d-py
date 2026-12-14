@@ -57,6 +57,24 @@ _ARGUMENTS: dict[str, dict[str, Optional[str]]] = {
     "b2RevoluteJoint_SetLimits": _LIMITS,
     "b2Shape_ApplyWind": {"wind": "wind", "drag": "drag", "lift": "lift"},
     "b2WheelJoint_SetLimits": _LIMITS,
+    # fluidfun: the region calls take the fluid, a liquid, the region, then
+    # their own arguments.
+    "b2Fluid_Remove": {
+        "liquidId": "liquid",
+        "region": "region",
+        "maxCount": "max_count",
+    },
+    "b2Fluid_Accelerate": {
+        "liquidId": "liquid",
+        "region": "region",
+        "velocityChange": "velocity_change",
+    },
+    "b2Fluid_BlendVelocity": {
+        "liquidId": "liquid",
+        "region": "region",
+        "velocity": "velocity",
+        "share": "share",
+    },
     # fluidfun: liquid.set_cohesion_between(other, cohesion).
     "b2Liquid_SetCohesionBetween": {"liquidB": "other", "cohesion": "cohesion"},
     "b2World_SetContactTuning": {
@@ -72,9 +90,16 @@ _LIST_OF_COUNT = {"pointCount": "vertices", "materialCount": "materials"}
 #: The C name of a list's length, by the list's.
 _LENGTH_OF_LIST = {"points": "pointCount", "vertices": "count"}
 
-#: The fields of definitions with no table, by C name. Only World takes one,
-#: and it writes only this: Box2D's defaults pass the checks on the rest.
-_NO_TABLE = {"gravity": "gravity"}
+#: The fields of definitions with no table, by C name: World's, which writes
+#: only gravity, as Box2D's defaults pass the checks on the rest, and the
+#: explosion fluidfun's b2Fluid_Explode takes, which fluid.explode() fills.
+_NO_TABLE = {
+    "gravity": "gravity",
+    "position": "position",
+    "radius": "radius",
+    "falloff": "falloff",
+    "impulsePerLength": "impulse_per_length",
+}
 
 #: A field of the definition passed. Where a condition names several, it is
 #: testing the last by way of the first: ``def->isLoop ? def->pointCount ...``.
