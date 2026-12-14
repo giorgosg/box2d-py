@@ -51,6 +51,11 @@ __all__ = [
     "PARTICLE_FIELDS",
     "Emitter",
     "EmitterDef",
+    "FluidAmount",
+    "FluidBodyEvent",
+    "FluidBodyState",
+    "FluidEvents",
+    "FluidSensorEvent",
     "Region",
     "Fluid",
     "FluidDef",
@@ -489,6 +494,88 @@ PARTICLE_FIELDS = tuple(name for name, _, _ in _PARTICLE_ARRAYS)
 
 
 @dataclass
+class FluidBodyState:
+    """What the liquid did to a body over the last step, fluidfun's
+    ``b2FluidBodyState``. Good until the next step.
+
+    Only bodies the solver moves feel the liquid: dynamic bodies, and awake
+    kinematic ones. Static and sleeping kinematic bodies read as not in
+    liquid, with everything zero.
+
+    Attributes:
+        in_liquid: Whether liquid that collides with the body's shapes has
+            been within reach of it. It turns true in the step liquid comes
+            in reach and false in the step none is left.
+        submerged: Share of the body's area under the liquid's surface, 0 to
+            1, averaged over the substeps. Zero without gravity unless liquid
+            is all round.
+        force: The liquid's push on the body over the last step, as a force.
+        torque: That push's turning effect about the centre of mass.
+        liquid: The liquid most of what is in reach of the body is, or None
+            if it has not been in liquid.
+    """
+
+    in_liquid: bool = False
+    submerged: float = 0.0
+    force: Vec2 = dataclasses.field(default_factory=lambda: Vec2(0, 0))
+    torque: float = 0.0
+    liquid: Optional["Liquid"] = None
+
+
+@dataclass
+class FluidBodyEvent:
+    """A body came into liquid (``begin``) or left it, in the last step.
+
+    ``body`` is None once the body has been destroyed, which also ends it.
+    ``liquid`` is the liquid most of what is in reach is, for a begin, and
+    None for an end.
+    """
+
+    body: Optional["Body"]
+    begin: bool
+    liquid: Optional["Liquid"] = None
+
+
+@dataclass
+class FluidSensorEvent:
+    """A sensor shape began to hold liquid (``begin``) or holds none after
+    the last step.
+
+    ``sensor`` is None once the shape has been destroyed, which also ends it.
+    """
+
+    sensor: Optional["Shape"]
+    begin: bool
+
+
+@dataclass
+class FluidEvents:
+    """What changed with the liquid in the last step. See
+    :meth:`Fluid.get_events`."""
+
+    body_begin: list[FluidBodyEvent]
+    body_end: list[FluidBodyEvent]
+    sensor_begin: list[FluidSensorEvent]
+    sensor_end: list[FluidSensorEvent]
+
+
+@dataclass
+class FluidAmount:
+    """An amount of liquid, fluidfun's ``b2FluidAmount``.
+
+    Attributes:
+        count: Particles.
+        area: The area they fill at rest, in square metres: 0.866 s² for a
+            particle of size s.
+        mass: That area times each particle's liquid's density.
+    """
+
+    count: int = 0
+    area: float = 0.0
+    mass: float = 0.0
+
+
+@dataclass
 class FluidProfile:
     """How long the fluid's last step took, in milliseconds, fluidfun's
     ``b2FluidProfile``.
@@ -875,6 +962,101 @@ class Fluid(FixedAttributes):
         if mask is not None:
             explosion.maskBits = int(mask)
         return lib.b2Fluid_Explode(self._fluid_id, explosion)
+
+    # -- what the liquid did, and where it is --------------------------------
+
+    def get_body_state(self, body: Body) -> FluidBodyState:
+        """What the liquid did to ``body`` over the last step.
+
+        A body that has not been near liquid, or that is gone, reads as not
+        in liquid with everything zero.
+
+        Example:
+            >>> from fluidfun import World
+            >>> world = World()
+            >>> fluid = world.create_fluid()
+            >>> _ = fluid.create_liquid().spawn_box((-1, 0), (1, 1))
+            >>> ball = world.new_body().dynamic().position(0, 0.5).build()
+            >>> _ = ball.add_circle(radius=0.2, density=0.5)
+            >>> world.step(1 / 60, 4)
+            >>> fluid.get_body_state(ball).in_liquid
+            True
+        """
+        state = lib.b2Fluid_GetBodyState(self._fluid_id, body._body_id)
+        return FluidBodyState(
+            in_liquid=bool(state.inLiquid),
+            submerged=state.submerged,
+            force=Vec2(state.force.x, state.force.y),
+            torque=state.torque,
+            liquid=self._liquids.find(state.liquidId),
+        )
+
+    def get_events(self) -> FluidEvents:
+        """Bodies that came into or left the liquid, and sensor shapes that
+        began or stopped holding any, in the last step.
+
+        A body comes into liquid once liquid is within reach of it. A sensor
+        holds liquid when a particle's centre is inside its outline, of a
+        liquid it would collide with were it not a sensor; unlike a body it
+        has no delay, so one drop passing through begins and ends it.
+        """
+        events = lib.b2Fluid_GetEvents(self._fluid_id)
+        world = self.world
+        body = world._bodies.find
+        shape = world._shapes.find
+        liquid = self._liquids.find
+        return FluidEvents(
+            body_begin=[
+                FluidBodyEvent(body(event.bodyId), True, liquid(event.liquidId))
+                for event in events.bodyBeginEvents[0 : events.bodyBeginCount]
+            ],
+            body_end=[
+                FluidBodyEvent(body(event.bodyId), False)
+                for event in events.bodyEndEvents[0 : events.bodyEndCount]
+            ],
+            sensor_begin=[
+                FluidSensorEvent(shape(event.sensorShapeId), True)
+                for event in events.sensorBeginEvents[0 : events.sensorBeginCount]
+            ],
+            sensor_end=[
+                FluidSensorEvent(shape(event.sensorShapeId), False)
+                for event in events.sensorEndEvents[0 : events.sensorEndCount]
+            ],
+        )
+
+    def get_sensor_area(self, sensor: Shape) -> float:
+        """How much liquid the sensor shape ``sensor`` held after the last
+        step, as the area it fills at rest, in square metres.
+
+        Zero for a shape that is not a sensor or is far from the liquid. A
+        sensor under liquid reads near its own area but not on it, and
+        particles crossing its edges make it vary from step to step.
+        """
+        return lib.b2Fluid_GetSensorArea(self._fluid_id, sensor._shape_id)
+
+    def measure(self, region: Region, liquid: Optional["Liquid"] = None) -> FluidAmount:
+        """The liquid inside ``region`` now, of one liquid or of all of them.
+
+        It loops over every particle. Call it between steps.
+        """
+        amount = lib.b2Fluid_Measure(
+            self._fluid_id, _liquid_id(liquid), _region(region)
+        )
+        return FluidAmount(amount.count, amount.area, amount.mass)
+
+    def get_surface_height(self, point: VectorLike) -> Optional[Vec2]:
+        """The top of the liquid in the column through ``point``, along
+        gravity, or None if no liquid is there.
+
+        It is the highest particle near that line that is not spray, plus
+        half its size, so over liquid on a shelf above a pool it finds the
+        top of that on the shelf. With no gravity, up is +y. It loops over
+        every particle. Call it between steps.
+        """
+        surface = ffi.new("b2Pos*")
+        if not lib.b2Fluid_GetSurfaceHeight(self._fluid_id, _pos(point), surface):
+            return None
+        return Vec2(surface.x, surface.y)
 
     @property
     def profile(self) -> FluidProfile:
