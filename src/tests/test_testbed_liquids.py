@@ -1,14 +1,21 @@
 """The testbed draws the world's liquid: arrays, colours and the frame hook."""
 
-import numpy as np
 import pytest
 
 from fluidfun import DebugDraw, LiquidDef, World
 from fluidfun_testbed import tb_liquids  # noqa: F401  (registers the scenes)
 from fluidfun_testbed.base_test import BaseTest
-from fluidfun_testbed.liquid_colors import LIQUID_RGBA, RADIUS_SCALE, particle_arrays
 from fluidfun_testbed import testbed_simulation
 from fluidfun_testbed.testbed_state import state
+
+
+def colors():
+    """The liquid_colors module, which needs numpy: CI's build jobs install
+    the bindings and the testbed without it, so these tests skip there."""
+    pytest.importorskip("numpy")
+    from fluidfun_testbed import liquid_colors
+
+    return liquid_colors
 
 
 @pytest.fixture
@@ -27,20 +34,24 @@ def two_liquids(world):
 
 
 def test_particle_arrays_match_the_readout(world):
+    liquid_colors = colors()
     fluid = two_liquids(world)
     particles = fluid.read_particles()
-    positions, radii, colors = particle_arrays(particles)
+    positions, radii, drawn = liquid_colors.particle_arrays(particles)
+    rgba = liquid_colors.LIQUID_RGBA
     assert positions.shape == (particles.count, 2)
     assert positions[5].tolist() == pytest.approx(list(particles.position(5)))
-    assert radii[5] == pytest.approx(particles.sizes[5] * 0.5 * RADIUS_SCALE)
-    assert {tuple(c) for c in colors} == {tuple(LIQUID_RGBA[0]), tuple(LIQUID_RGBA[1])}
+    scale = liquid_colors.RADIUS_SCALE
+    assert radii[5] == pytest.approx(particles.sizes[5] * 0.5 * scale)
+    assert {tuple(c) for c in drawn} == {tuple(rgba[0]), tuple(rgba[1])}
 
 
 def test_every_liquid_has_a_colour_and_the_first_two_differ():
     from fluidfun import MAX_LIQUIDS
 
-    assert len(LIQUID_RGBA) == MAX_LIQUIDS
-    assert not np.array_equal(LIQUID_RGBA[0], LIQUID_RGBA[1])
+    rgba = colors().LIQUID_RGBA
+    assert len(rgba) == MAX_LIQUIDS
+    assert tuple(rgba[0]) != tuple(rgba[1])
 
 
 class Recorder(DebugDraw):
@@ -112,6 +123,7 @@ def test_the_liquid_scenes_are_registered():
 
 
 def test_the_imgui_renderer_draws_a_circle_a_particle(world):
+    colors()
     imgui = pytest.importorskip("imgui_bundle").imgui
     from fluidfun_testbed.debug_draw_imgui import ImGuiDebugDraw
 
