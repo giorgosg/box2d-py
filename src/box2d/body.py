@@ -129,39 +129,18 @@ class BodyBuilder:
         self._body_args["body_type"] = "kinematic"
         return self
 
-    def lock_rotation(self, lock: bool = True) -> "BodyBuilder":
-        """Prevent the body from rotating.
+    def fixed_rotation(self, fixed: bool = True) -> "BodyBuilder":
+        """Keep the body from rotating.
 
-        Useful for objects like characters. See also lock_x and lock_y.
+        Useful for characters. To keep a body from moving along x or y, hold
+        it with :meth:`.World.add_motion_lock_joint`.
 
         Args:
-            lock: Boolean indicating whether rotation should be locked
+            fixed: Whether the body's rotation is fixed
         Returns:
             The builder instance
         """
-        self._body_args["lock_rotation"] = lock
-        return self
-
-    def lock_x(self, lock: bool = True) -> "BodyBuilder":
-        """Prevent the body from translating along the world x-axis.
-
-        Args:
-            lock: Boolean indicating whether x translation should be locked
-        Returns:
-            The builder instance
-        """
-        self._body_args["lock_x"] = lock
-        return self
-
-    def lock_y(self, lock: bool = True) -> "BodyBuilder":
-        """Prevent the body from translating along the world y-axis.
-
-        Args:
-            lock: Boolean indicating whether y translation should be locked
-        Returns:
-            The builder instance
-        """
-        self._body_args["lock_y"] = lock
+        self._body_args["fixed_rotation"] = fixed
         return self
 
     def bullet(self, bullet: bool = True) -> "BodyBuilder":
@@ -746,38 +725,16 @@ class Body(FixedAttributes):
         """
         return lib.b2Body_GetMaxExtentFromOrigin(self._body_id)
 
-    def _set_motion_lock(self, axis: str, value: bool) -> None:
-        """Set one of the three motion locks, leaving the others alone."""
-        locks = lib.b2Body_GetMotionLocks(self._body_id)
-        setattr(locks, axis, bool(value))
-        lib.b2Body_SetMotionLocks(self._body_id, locks)
+    fixed_rotation: B2Accessor[bool, bool] = b2_bool(
+        lib.b2Body_IsFixedRotation,
+        lib.b2Body_SetFixedRotation,
+        doc="""Whether the body is kept from rotating.
 
-    @property
-    def lock_x(self) -> bool:
-        """Get or set whether translation along the world x-axis is prevented."""
-        return lib.b2Body_GetMotionLocks(self._body_id).linearX
-
-    @lock_x.setter
-    def lock_x(self, value: bool) -> None:
-        self._set_motion_lock("linearX", value)
-
-    @property
-    def lock_y(self) -> bool:
-        """Get or set whether translation along the world y-axis is prevented."""
-        return lib.b2Body_GetMotionLocks(self._body_id).linearY
-
-    @lock_y.setter
-    def lock_y(self, value: bool) -> None:
-        self._set_motion_lock("linearY", value)
-
-    @property
-    def lock_rotation(self) -> bool:
-        """Get or set whether the body is prevented from rotating."""
-        return lib.b2Body_GetMotionLocks(self._body_id).angularZ
-
-    @lock_rotation.setter
-    def lock_rotation(self, value: bool) -> None:
-        self._set_motion_lock("angularZ", value)
+        Setting it stops the body's spin. Its rotational inertia is kept, and
+        comes back into use when the flag is cleared. To keep a body from
+        moving along x or y, hold it with :meth:`.World.add_motion_lock_joint`.
+        """,
+    )
 
     is_bullet: B2Accessor[bool, bool] = b2_bool(
         lib.b2Body_IsBullet,

@@ -652,6 +652,74 @@ class WeldJoint(Joint):
     )
 
 
+class MotionLockJoint(Joint):
+    """Keeps a body from moving along x, along y, or both.
+
+    The axes are those of body_a's joint frame, which line up with the world's
+    when body_a is the unrotated ground. Each lock can be switched on and off
+    while the joint lives. To keep a body from rotating, set its
+    :attr:`.Body.fixed_rotation` instead.
+    """
+
+    def __init__(
+        self,
+        world: "World",
+        body_a: "Body",
+        body_b: "Body",
+        local_anchor_a: VectorLike,
+        local_anchor_b: VectorLike,
+        collide_connected: bool = False,
+        lock_linear_x: Optional[bool] = None,
+        lock_linear_y: Optional[bool] = None,
+    ) -> None:
+        """Initialize a motion lock joint.
+
+        Args:
+            world: The physics world instance.
+            body_a: The body the locks are relative to, usually the ground.
+            body_b: The body that is locked.
+            local_anchor_a (tuple): The anchor in body_a's local coordinates.
+            local_anchor_b (tuple): The anchor in body_b's local coordinates.
+            collide_connected (bool, optional): If True, connected bodies collide.
+            lock_linear_x (bool, optional): Keep the anchor from moving along x.
+            lock_linear_y (bool, optional): Keep the anchor from moving along y.
+        """
+        self._join(world)
+        defn = lib.b2DefaultMotionLockJointDef()
+        defn.base.bodyIdA = body_a._body_id
+        defn.base.bodyIdB = body_b._body_id
+        defn.base.collideConnected = collide_connected
+        defn.base.localFrameA.p = Vec2(local_anchor_a).b2Vec2[0]
+        defn.base.localFrameB.p = Vec2(local_anchor_b).b2Vec2[0]
+        if lock_linear_x is not None:
+            defn.lockLinearX = lock_linear_x
+        if lock_linear_y is not None:
+            defn.lockLinearY = lock_linear_y
+        self._def = defn
+        self._joint_id = lib.b2CreateMotionLockJoint(
+            self.world._world_id, ffi.addressof(self._def)
+        )
+        self._register()
+
+    @property
+    def lock_linear_x(self) -> bool:
+        """Get or set whether the anchor is kept from moving along x."""
+        return lib.b2MotionLockJoint_IsLinearLockEnabled(self._joint_id, 0)
+
+    @lock_linear_x.setter
+    def lock_linear_x(self, value: bool) -> None:
+        lib.b2MotionLockJoint_EnableLinearLock(self._joint_id, 0, bool(value))
+
+    @property
+    def lock_linear_y(self) -> bool:
+        """Get or set whether the anchor is kept from moving along y."""
+        return lib.b2MotionLockJoint_IsLinearLockEnabled(self._joint_id, 1)
+
+    @lock_linear_y.setter
+    def lock_linear_y(self, value: bool) -> None:
+        lib.b2MotionLockJoint_EnableLinearLock(self._joint_id, 1, bool(value))
+
+
 class RevoluteJoint(Joint):
     """
     RevoluteJoint connects two bodies at a pair of anchor points, allowing for
@@ -678,6 +746,7 @@ class RevoluteJoint(Joint):
         spring_hertz: Optional[float] = None,
         spring_damping_ratio: Optional[float] = None,
         target_angle: Optional[float] = None,
+        max_spring_torque: Optional[float] = None,
     ) -> None:
         """
         Initialize a revolute joint with separate local anchor points for each body.
@@ -701,6 +770,8 @@ class RevoluteJoint(Joint):
             spring_hertz (float, optional): Spring frequency.
             spring_damping_ratio (float, optional): Spring damping ratio.
             target_angle (float, optional): The angle the spring pulls towards.
+            max_spring_torque (float, optional): Torque the spring may apply,
+                in newton-metres. Unlimited by default.
 
         Raises:
             ValueError: If lower_limit is above upper_limit.
@@ -757,6 +828,8 @@ class RevoluteJoint(Joint):
             defn.dampingRatio = spring_damping_ratio
         if target_angle is not None:
             defn.targetAngle = target_angle
+        if max_spring_torque is not None:
+            defn.maxSpringTorque = max_spring_torque
 
         self._def = defn
         self._joint_id = lib.b2CreateRevoluteJoint(
@@ -859,6 +932,14 @@ class RevoluteJoint(Joint):
         lib.b2RevoluteJoint_GetSpringDampingRatio,
         lib.b2RevoluteJoint_SetSpringDampingRatio,
         doc="Get or set the angular spring damping ratio.",
+    )
+    max_spring_torque: B2Accessor[float, float] = b2_float(
+        lib.b2RevoluteJoint_GetMaxSpringTorque,
+        lib.b2RevoluteJoint_SetMaxSpringTorque,
+        doc="""Get or set the most torque the spring may apply, in newton-metres.
+
+        Unlimited by default. Box2D reads a negative value as zero.
+        """,
     )
     target_angle: B2Accessor[float, float] = b2_float(
         lib.b2RevoluteJoint_GetTargetAngle,
@@ -1693,7 +1774,7 @@ class MoverJoint(Joint):
     velocity it wants, and this joint applies up to ``max_velocity_force`` to
     reach it. The x and y axes are capped separately -- a character usually
     gets ground force on x and none on y, so gravity and jumps stay its own.
-    Rotation is left alone; lock the body's rotation instead.
+    Rotation is left alone; set the body's fixed_rotation instead.
 
     body_a is the reference the velocity is relative to, normally a static
     body; body_b is the character.

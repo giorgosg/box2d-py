@@ -27,6 +27,7 @@ from .joint import (
     FilterJoint,
     MouseJoint,
     WeldJoint,
+    MotionLockJoint,
     RevoluteJoint,
     PrismaticJoint,
     WheelJoint,
@@ -53,6 +54,7 @@ from .jointdef import (
     JointDef,
     FilterJointDef,
     WeldJointDef,
+    MotionLockJointDef,
     RevoluteJointDef,
     PrismaticJointDef,
     WheelJointDef,
@@ -274,6 +276,7 @@ _MADE = (
     FilterJoint,
     MotorJoint,
     MouseJoint,
+    MotionLockJoint,
     MoverJoint,
     PogoJoint,
     PrismaticJoint,
@@ -413,8 +416,9 @@ class World(FixedAttributes):
         Args:
             gravity: Initial gravitational acceleration (x,y) in m/s².
             threads: How many threads to step on, the calling one included.
-                Above one, the world starts a thread pool of its own, which
-                it stops when destroyed. Worlds do not share threads.
+                Above one, the world starts a thread pool of its own at its
+                first step, and stops it when destroyed. Worlds do not share
+                threads.
             capacity: Room to set aside up front, which helps the world
                 avoid allocating as the scene fills: typically another
                 world's :attr:`max_capacity` after running the same scene.
@@ -592,9 +596,7 @@ class World(FixedAttributes):
         user_data: Any = None,
         enable_sleep: Optional[bool] = None,
         is_awake: Optional[bool] = None,
-        lock_x: Optional[bool] = None,
-        lock_y: Optional[bool] = None,
-        lock_rotation: Optional[bool] = None,
+        fixed_rotation: Optional[bool] = None,
         is_bullet: Optional[bool] = None,
         enable_contact_recycling: Optional[bool] = None,
         is_enabled: Optional[bool] = None,
@@ -628,9 +630,8 @@ class World(FixedAttributes):
                 afterwards as ``body.user_data``.
             enable_sleep: False if this body should never fall asleep.
             is_awake: Whether the body starts awake.
-            lock_x: True to prevent translation along the world x-axis.
-            lock_y: True to prevent translation along the world y-axis.
-            lock_rotation: True to prevent the body from rotating.
+            fixed_rotation: True to keep the body from rotating. To keep it
+                from moving along x or y, use :meth:`add_motion_lock_joint`.
             is_bullet: True to use continuous collision detection for this body.
             enable_contact_recycling: Reuse this body's contacts between steps.
                 On by default; Box2D suggests turning it off for characters.
@@ -678,12 +679,8 @@ class World(FixedAttributes):
             body_def.enable_sleep = enable_sleep
         if is_awake is not None:
             body_def.is_awake = is_awake
-        if lock_x is not None:
-            body_def.lock_x = lock_x
-        if lock_y is not None:
-            body_def.lock_y = lock_y
-        if lock_rotation is not None:
-            body_def.lock_rotation = lock_rotation
+        if fixed_rotation is not None:
+            body_def.fixed_rotation = fixed_rotation
         if is_bullet is not None:
             body_def.is_bullet = is_bullet
         if enable_contact_recycling is not None:
@@ -764,6 +761,33 @@ class World(FixedAttributes):
         """Hold two bodies rigidly together. See :class:`.WeldJointDef`."""
         return self.add_joint(
             WeldJointDef(body_a, body_b, local_anchor_a, local_anchor_b, **kwargs)
+        )
+
+    def add_motion_lock_joint(
+        self,
+        body_a: "Body",
+        body_b: "Body",
+        local_anchor_a: Optional[VectorLike] = None,
+        local_anchor_b: Optional[VectorLike] = None,
+        **kwargs: Any,
+    ) -> "MotionLockJoint":
+        """Keep a body from moving along x, y or both. See :class:`.MotionLockJointDef`.
+
+        Example:
+            >>> world = World()
+            >>> ground = world.add_body()
+            >>> slider = world.add_body(body_type="dynamic", position=(0, 5))
+            >>> _ = slider.add_box(1, 1)
+            >>> lock = world.add_motion_lock_joint(
+            ...     ground, slider, anchor=(0, 5), lock_linear_x=True
+            ... )
+            >>> for _ in range(60):
+            ...     world.step(1 / 60, 4)
+            >>> round(slider.position.x, 6), slider.position.y < 5
+            (0.0, True)
+        """
+        return self.add_joint(
+            MotionLockJointDef(body_a, body_b, local_anchor_a, local_anchor_b, **kwargs)
         )
 
     def add_revolute_joint(

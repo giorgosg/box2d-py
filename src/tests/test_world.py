@@ -493,11 +493,17 @@ def test_each_world_keeps_its_own_thread_count():
 @pytest.mark.skipif(not os.path.isdir("/proc/self/task"), reason="needs Linux /proc")
 def test_each_world_owns_its_threads():
     """Destroying one world used to shut the shared pool down under every
-    other, which carried on single threaded without a word."""
+    other, which carried on single threaded without a word.
+
+    Box2D starts a world's pool at its first step, so each steps once here.
+    """
     before = os_thread_count()
     first = World(threads=4)
+    assert os_thread_count_settles_at(before), "no threads before the first step"
+    first.step(1 / 60, 4)
     assert os_thread_count_settles_at(before + 3), "three besides the caller's"
     second = World(threads=2)
+    second.step(1 / 60, 4)
     assert os_thread_count_settles_at(before + 4)
 
     first.destroy()

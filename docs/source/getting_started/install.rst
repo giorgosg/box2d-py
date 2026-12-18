@@ -94,7 +94,7 @@ was never installed, it is ``"0+unknown"``:
 .. code-block:: python
 
     >>> box2d.BOX2D_VERSION
-    (3, 2, 0)
+    (3, 3, 0)
 
 Threads
 -------

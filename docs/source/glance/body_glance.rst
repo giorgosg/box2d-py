@@ -61,8 +61,7 @@ Position and Velocity
 * ``body.linear_damping`` - Get/set how quickly linear velocity dies away
 * ``body.angular_damping`` - Get/set how quickly angular velocity dies away
 * ``body.gravity_scale`` - Get/set how much of the world's gravity the body feels
-* ``body.lock_x``, ``body.lock_y`` - Get/set whether translation along the world x or y axis is prevented
-* ``body.lock_rotation`` - Get/set whether rotation is prevented
+* ``body.fixed_rotation`` - Get/set whether rotation is prevented; ``world.add_motion_lock_joint()`` prevents moving along x or y
 
 Forces and Impulses
 ^^^^^^^^^^^^^^^^^^^
@@ -179,8 +178,7 @@ Placement and Motion
 * ``builder.linear_damping(damping)`` - How quickly linear velocity dies away
 * ``builder.angular_damping(damping)`` - How quickly angular velocity dies away
 * ``builder.gravity_scale(scale)`` - How much of the world's gravity the body feels
-* ``builder.lock_x(lock=True)``, ``builder.lock_y(lock=True)`` - Prevent translation along the world x or y axis
-* ``builder.lock_rotation(lock=True)`` - Prevent rotation
+* ``builder.fixed_rotation(fixed=True)`` - Prevent rotation
 
 Simulation
 ^^^^^^^^^^

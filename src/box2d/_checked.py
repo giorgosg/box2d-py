@@ -137,9 +137,15 @@ def _raise_pending(called: str, args: tuple[Any, ...]) -> NoReturn:
 _UNCHECKED = re.compile(r"_(Get|Is)[A-Z]|^b2(Get|Default|Is)[A-Z]")
 
 
+#: Getters that check their input all the same.
+_CHECKED_GETTERS = {"b2MotionLockJoint_IsLinearLockEnabled"}
+
+
 def is_checked(name: str) -> bool:
     """Whether calls to the named library function are checked for errors."""
-    return name.startswith("b2") and not _UNCHECKED.search(name)
+    return name in _CHECKED_GETTERS or (
+        name.startswith("b2") and not _UNCHECKED.search(name)
+    )
 
 
 def _checked(function: Callable[..., Any], name: str) -> Callable[..., Any]:
