@@ -115,7 +115,9 @@ class Counters:
             than log2(proxy count) is unbalanced and slow to query.
         task_count: Tasks the step was split into, which is how the work was
             spread across workers.
-        enqueue_count: Times the step handed work to the task system.
+        enqueue_count: Of those, the ones handed to the task system to run;
+            the rest ran on the thread that called step. A world on one
+            thread hands some over too, and runs them in place.
         color_counts: Contacts per solver graph colour. Constraints in one
             colour are solved in parallel, so an even spread parallelises well
             and everything landing in one colour does not.

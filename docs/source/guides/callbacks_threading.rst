@@ -191,8 +191,9 @@ Threads
 
 A world steps on one thread unless it is made with more:
 ``World(threads=4)`` gives it a pool of its own, which counts the thread that
-calls :meth:`~fluidfun.world.World.step` as one of the four and is stopped when
-the world is destroyed. Worlds do not share threads. Box2D does best on
+calls :meth:`~fluidfun.world.World.step` as one of the four, starts at the
+world's first step and is stopped when the world is destroyed. Worlds do not
+share threads. Box2D does best on
 performance cores that share one L3 cache, and notes that efficiency cores and
 hyper-threading add little and can even slow it down.
 

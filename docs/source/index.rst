@@ -1,10 +1,11 @@
 fluidfun-python
 ===============
 
-Python bindings for `Box2D <https://box2d.org/>`_ v3.2.0, the 2D physics
-engine, built with `cffi <https://cffi.readthedocs.io/>`_. Box2D itself is
-compiled into the package and does the simulating; the bodies, shapes,
-joints, queries and events around it are ordinary Python objects.
+Python bindings for `fluidfun <https://github.com/giorgosg/fluidfun>`_, the
+`Box2D <https://box2d.org/>`_ 2D physics engine 3.3 with liquids added, built
+with `cffi <https://cffi.readthedocs.io/>`_. fluidfun itself is compiled into
+the package and does the simulating; the bodies, shapes, joints, liquids,
+queries and events around it are ordinary Python objects.
 
 It runs on Linux, macOS and Windows with Python 3.12, 3.13 or 3.14, and in
 WebAssembly under Pyodide. It installs as ``fluidfun-python`` and imports as

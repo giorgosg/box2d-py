@@ -92,6 +92,8 @@ Forces
 
 * ``shape.apply_wind(wind, drag=1.0, lift=0.0, wake=True)`` - Push the shape
   with a wind (m/s), using the density of air; call it each step it blows
+* ``shape.apply_buoyancy(water_normal=(0, 1), water_position=(0, 0), density=1.0, ...)`` -
+  Float the shape on a flat water line; call it each step
 
 Definitions
 ^^^^^^^^^^^
@@ -297,6 +299,18 @@ ChainDef
 * ``enable_sensor_events`` - Whether the segments take part in sensor events (default False)
 * ``chain_def.segment_count`` - How many segments the chain will have
 * ``chain_def.b2ChainDef`` - The Box2D structure
+
+ChainResult
+-----------
+
+``compute_chains(polygons, weld_tolerance=0.0)`` merges ``BoxDef`` and
+``PolygonDef`` into the loops round their outline, welding points closer than
+the tolerance (Box2D's linear slop at the least), so tiles become terrain to
+``body.add_chain(points, loop=True)``. It returns a ``ChainResult``:
+
+* ``chains`` - Each loop's points, in order
+* ``status`` - ``"success"``, ``"corner_touch"`` where polygons meet at a
+  single corner, or ``"overlap"`` where they overlap
 
 SurfaceMaterial
 ---------------

@@ -307,6 +307,58 @@ class Shape(FixedAttributes):
             bool(wake),
         )
 
+    def apply_buoyancy(
+        self,
+        water_normal: VectorLike = (0.0, 1.0),
+        water_position: VectorLike = (0.0, 0.0),
+        density: float = 1.0,
+        water_velocity: VectorLike = (0.0, 0.0),
+        linear_drag: float = 0.0,
+        angular_drag: float = 0.0,
+        wake: bool = True,
+    ) -> None:
+        """Float this shape on a flat body of water, using its density.
+
+        Box2D's own buoyancy, for a water surface that is a line: it pushes
+        the shape up by the weight of the water its part below the line would
+        displace, at that part's centre, and drags it against the water's
+        velocity. Call it each step. It does nothing until the world has
+        stepped, and only circles, capsules and polygons on dynamic bodies
+        float.
+
+        Args:
+            water_normal: The water surface's unit normal, pointing up out of
+                the water.
+            water_position: A world point on the water surface.
+            density: The water's density. Lower it to make the shape porous.
+            water_velocity: The water's velocity, for a current.
+            linear_drag: Linear drag, in 1/s.
+            angular_drag: Angular drag, in 1/s.
+            wake: Wake the body if it is asleep.
+
+        Example:
+            >>> from fluidfun import World
+            >>> world = World()
+            >>> body = world.add_body(body_type='dynamic', position=(0, 2))
+            >>> shape = body.add_box(1, 1, density=0.5)
+            >>> for _ in range(300):
+            ...     shape.apply_buoyancy(water_position=(0, 0), linear_drag=1.0)
+            ...     world.step(1 / 60, 4)
+            >>> abs(body.position.y) < 0.3
+            True
+        """
+        x, y = Vec2(water_position)
+        lib.b2Shape_ApplyBuoyancy(
+            self._shape_id,
+            Vec2(water_normal).b2Vec2[0],
+            ffi.new("b2Pos*", (x, y))[0],
+            float(density),
+            Vec2(water_velocity).b2Vec2[0],
+            float(linear_drag),
+            float(angular_drag),
+            bool(wake),
+        )
+
     def _with_settings(self, geometry: Any) -> Any:
         """``geometry`` with this shape's own settings read back into it."""
         geometry.shape = ShapeDef._read(self)

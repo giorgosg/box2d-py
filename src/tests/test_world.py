@@ -495,10 +495,11 @@ def test_each_world_owns_its_threads():
     """Destroying one world used to shut the shared pool down under every
     other, which carried on single threaded without a word.
 
-    fluidfun starts a world's pool on its first step, not at creation."""
+    Box2D starts a world's pool at its first step, so each steps once here.
+    """
     before = os_thread_count()
     first = World(threads=4)
-    assert os_thread_count_settles_at(before), "no pool before the first step"
+    assert os_thread_count_settles_at(before), "no threads before the first step"
     first.step(1 / 60, 4)
     assert os_thread_count_settles_at(before + 3), "three besides the caller's"
     second = World(threads=2)

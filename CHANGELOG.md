@@ -7,6 +7,18 @@ only the binding. See
 
 ## Unreleased
 
+- Built against Box2D's main branch at `1b7aa84`, which is 3.3 in
+  development and untagged, in place of v3.2.0. `BOX2D_VERSION` reads
+  `(3, 3, 0)`. Box2D 3.3 removed the body's motion locks, so `lock_x`,
+  `lock_y` and `lock_rotation` are gone from `Body`, `BodyDef`, the body
+  builder and `World.add_body`: `fixed_rotation` keeps a body from turning,
+  and starts it still, and the new `MotionLockJoint`
+  (`World.add_motion_lock_joint`) keeps one from moving along x, y or both.
+  Also new from Box2D: `max_spring_torque` on revolute joints,
+  `Shape.apply_buoyancy` for a flat water line, `compute_chains` to merge
+  box and polygon definitions into chain loops, and
+  `Counters.enqueue_count`. A world's thread pool now starts at its first
+  step. `DEFAULTS_VERSION` is `3.3.0-1`.
 - A world can make the application's own classes: `World(classes={Body:
   Ball})`, or `classes` on a World subclass, makes every body a `Ball`, and
   every object handed back is then one. `classes_with(mixin, Shape)` mixes
