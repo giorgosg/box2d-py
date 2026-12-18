@@ -1017,6 +1017,108 @@ class GLPoints:
             self.program_id = None
 
 
+class GLParticles:
+    """A fluid's particles, as round point sprites: one draw call for all.
+
+    Each particle is a point as wide as its drawn diameter in pixels, cut to
+    a disc in the fragment shader, so thousands of particles cost one buffer
+    upload, made with numpy rather than a loop.
+    """
+
+    _DTYPE = np.dtype(
+        [("position", np.float32, 2), ("radius", np.float32), ("color", np.uint8, 4)]
+    )
+
+    def __init__(self, camera):
+        self.camera = camera
+        self.buffer = None
+        vertex_shader = (
+            "#version 330\n"
+            "uniform mat4 projectionMatrix;\n"
+            "uniform float pixelsPerMetre;\n"
+            "layout(location = 0) in vec2 v_position;\n"
+            "layout(location = 1) in float v_radius;\n"
+            "layout(location = 2) in vec4 v_color;\n"
+            "out vec4 f_color;\n"
+            "void main(void){\n"
+            "  f_color = v_color;\n"
+            "  gl_Position = projectionMatrix * vec4(v_position, 0.0, 1.0);\n"
+            "  gl_PointSize = max(2.0, 2.0 * v_radius * pixelsPerMetre);\n"
+            "}\n"
+        )
+        fragment_shader = (
+            "#version 330\n"
+            "in vec4 f_color;\n"
+            "out vec4 color;\n"
+            "void main(void){\n"
+            "  vec2 p = 2.0 * gl_PointCoord - 1.0;\n"
+            "  float d = dot(p, p);\n"
+            "  if (d > 1.0) discard;\n"
+            "  // Lighter at the middle, so overlapping particles show depth.\n"
+            "  color = vec4(f_color.rgb * (1.15 - 0.3 * d), f_color.a);\n"
+            "}\n"
+        )
+        self.program_id = create_program_from_strings(vertex_shader, fragment_shader)
+        self.projection_uniform = glGetUniformLocation(
+            self.program_id, "projectionMatrix"
+        )
+        self.pixels_uniform = glGetUniformLocation(self.program_id, "pixelsPerMetre")
+        self.vao_id = glGenVertexArrays(1)
+        self.vbo_id = glGenBuffers(1)
+        glBindVertexArray(self.vao_id)
+        glBindBuffer(GL_ARRAY_BUFFER, self.vbo_id)
+        glBufferData(GL_ARRAY_BUFFER, 0, None, GL_DYNAMIC_DRAW)
+        stride = self._DTYPE.itemsize
+        glEnableVertexAttribArray(0)
+        glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, stride, ctypes.c_void_p(0))
+        glEnableVertexAttribArray(1)
+        glVertexAttribPointer(1, 1, GL_FLOAT, GL_FALSE, stride, ctypes.c_void_p(8))
+        glEnableVertexAttribArray(2)
+        glVertexAttribPointer(
+            2, 4, GL_UNSIGNED_BYTE, GL_TRUE, stride, ctypes.c_void_p(12)
+        )
+        glBindBuffer(GL_ARRAY_BUFFER, 0)
+        glBindVertexArray(0)
+
+    def set_particles(self, positions, radii, colors):
+        """Keep this frame's particles: arrays as liquid_colors gives them."""
+        buffer = np.empty(len(radii), dtype=self._DTYPE)
+        buffer["position"] = positions
+        buffer["radius"] = radii
+        buffer["color"] = colors
+        self.buffer = buffer
+
+    def draw(self):
+        buffer, self.buffer = self.buffer, None
+        if buffer is None or len(buffer) == 0:
+            return
+        glBindBuffer(GL_ARRAY_BUFFER, self.vbo_id)
+        glBufferData(GL_ARRAY_BUFFER, buffer.nbytes, buffer, GL_DYNAMIC_DRAW)
+        glUseProgram(self.program_id)
+        proj = self.camera.build_projection_matrix(0.0)
+        glUniformMatrix4fv(self.projection_uniform, 1, GL_FALSE, proj)
+        glUniform1f(self.pixels_uniform, self.camera.height / (2.0 * self.camera.zoom))
+        glBindVertexArray(self.vao_id)
+        glEnable(GL_BLEND)
+        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)
+        glEnable(GL_PROGRAM_POINT_SIZE)
+        glDrawArrays(GL_POINTS, 0, len(buffer))
+        glDisable(GL_PROGRAM_POINT_SIZE)
+        glBindVertexArray(0)
+        glUseProgram(0)
+
+    def destroy(self):
+        if self.vao_id:
+            glDeleteVertexArrays(1, [self.vao_id])
+            self.vao_id = None
+        if self.vbo_id:
+            glDeleteBuffers(1, [self.vbo_id])
+            self.vbo_id = None
+        if self.program_id:
+            glDeleteProgram(self.program_id)
+            self.program_id = None
+
+
 class GLLines:
     def __init__(self, camera):
         self.camera = camera

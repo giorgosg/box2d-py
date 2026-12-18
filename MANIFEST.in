@@ -1,4 +1,4 @@
-recursive-include fluidfun *
+recursive-include box2d *
 
 # The submodule is swept in wholesale. Builds now keep their CMake trees in
 # build/cmake, but a checkout that built before that may still have one in

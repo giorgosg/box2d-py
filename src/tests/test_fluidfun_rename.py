@@ -60,6 +60,7 @@ def test_the_old_package_directories_are_gone():
             "See ``fluidfun`` and box2d.org.\n",
         ),
         ("a.md", "github.com/giorgosg/box2d-py\n", "github.com/giorgosg/box2d-py\n"),
+        ("MANIFEST.in", "recursive-include box2d *\n", "recursive-include box2d *\n"),
     ],
 )
 def test_rewrite(path, before, after):

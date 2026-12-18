@@ -35,6 +35,7 @@ from fluidfun_testbed import (  # noqa: F401
     tb_joints,
     tb_shapes,
     tb_stacking,
+    tb_liquids,
 )
 
 

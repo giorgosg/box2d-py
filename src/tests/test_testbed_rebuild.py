@@ -24,6 +24,7 @@ from fluidfun_testbed import (  # noqa: F401  (registers the scenarios)
     tb_continuous,
     tb_events,
     tb_joints,
+    tb_liquids,
     tb_shapes,
     tb_stacking,
 )
@@ -74,6 +75,18 @@ def motion(world):
     return rows
 
 
+def liquid(world):
+    """Every particle array, as bytes, so the comparison is bit for bit; None
+    without a fluid."""
+    if world.fluid is None:
+        return None
+    particles = world.fluid.read_particles()
+    return {
+        name: bytes(getattr(particles, name))
+        for name in ("positions", "velocities_x", "velocities_y", "sizes", "ids")
+    }
+
+
 @pytest.mark.parametrize("category, name", every_scenario())
 def test_a_reset_scene_runs_again_exactly_as_it_first_did(world, category, name):
     """Compared bit for bit after running: a solve order that differs shows up
@@ -83,6 +96,7 @@ def test_a_reset_scene_runs_again_exactly_as_it_first_did(world, category, name)
     test = scenario(world, category, name)
     run(test, SECONDS)
     first_run = motion(world)
+    first_liquid = liquid(world)
     first_hash = world.state_hash
 
     random.seed(SEED)
@@ -93,6 +107,7 @@ def test_a_reset_scene_runs_again_exactly_as_it_first_did(world, category, name)
     run(test, SECONDS)
 
     assert motion(test.world) == first_run
+    assert liquid(test.world) == first_liquid
     assert test.world.state_hash == first_hash
 
 

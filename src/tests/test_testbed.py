@@ -33,6 +33,7 @@ from fluidfun_testbed import (  # noqa: F401
     tb_bodies,
     tb_continuous,
     tb_clock,
+    tb_liquids,
 )
 from fluidfun_testbed.base_test import BaseTest
 from testbed_scenarios import every_scenario

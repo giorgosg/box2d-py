@@ -17,12 +17,14 @@ as two multiplies per vertex.
 import math
 import time
 
+import numpy as np
 from imgui_bundle import imgui
 
 from fluidfun import AABB, Vec2
 from fluidfun.debug_draw import Color, DebugDraw
 
 from .camera import Camera
+from .liquid_colors import particle_arrays
 from .testbed_state import state
 
 # The draw-list bits that switch anti-aliasing, in whichever spelling this
@@ -356,6 +358,27 @@ class ImGuiDebugDraw(DebugDraw):
         self._draw_list.add_line(
             self.to_screen(Vec2(p1)), self.to_screen(Vec2(p2)), pack_color(color)
         )
+
+    def draw_particles(self, particles):
+        """Draw a fluid's particles, from a ``FluidParticles`` with at least
+        positions, sizes and liquids read: a filled circle each."""
+        positions, radii, colors = particle_arrays(particles)
+        lower_x, lower_y = self._lower.x, self._lower.y
+        sx, sy = self._scale_x, self._scale_y
+        xs = self._origin_x + (positions[:, 0] - lower_x) * sx
+        ys = self._origin_y + self._height - (positions[:, 1] - lower_y) * sy
+        pixel_radii = np.maximum(1.0, radii * sx)
+        packed = (
+            colors[:, 0].astype(np.uint32)
+            | colors[:, 1].astype(np.uint32) << 8
+            | colors[:, 2].astype(np.uint32) << 16
+            | colors[:, 3].astype(np.uint32) << 24
+        )
+        add = self._draw_list.add_circle_filled
+        for x, y, r, c in zip(
+            xs.tolist(), ys.tolist(), pixel_radii.tolist(), packed.tolist()
+        ):
+            add((x, y), r, c, 8)
 
     def draw_point(self, p, size, color):
         self._draw_list.add_circle_filled(

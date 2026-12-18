@@ -125,6 +125,9 @@ class TestbedData:
         self.max_linear_speed = 400.0
         self.contact_recycle_distance = 0.05
         self.show_dd = DebugDrawSettings()
+        # Whether to draw the world's liquid, which Box2D's debug draw does
+        # not cover: the testbed reads the particles and draws them itself.
+        self.draw_liquid = True
         self.simulation_paused = False
         self.step_count = 0  # step count for current physics world
         self.step_number = 0  # how many times the step button has been pressed

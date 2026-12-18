@@ -232,10 +232,10 @@ def rewrite(path, text):
         return _rewrite_rst(text)
     if os.path.basename(path) == "pyproject.toml" or path.endswith(".in"):
         # Package lists and package-data keys: include = ["box2d", "box2d.*"],
-        # box2d = ["_bulk.c"], recursive-include box2d *.
+        # box2d = ["_bulk.c"]. MANIFEST.in's recursive-include box2d * is the
+        # submodule, so it stays.
         text = re.sub(r"""(['"])box2d(\.\*)?\1""", r"\1fluidfun\2\1", text)
         text = re.sub(r"(?m)^box2d(\s*=)", r"fluidfun\1", text)
-        text = re.sub(r"(?m)^(recursive-include) box2d\b", r"\1 fluidfun", text)
     if path.endswith((".yml", ".yaml", ".md")):
         text = re.sub(r"--verifytypes box2d\b", "--verifytypes fluidfun", text)
     return _rewrite_text(text)

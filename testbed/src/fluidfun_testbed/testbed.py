@@ -562,6 +562,8 @@ class TestbedApp:
             for key, value, display in state.show_dd.get_current():
                 _, newvalue = imgui.menu_item(display, "", value)
                 setattr(state.show_dd, key, newvalue)
+            imgui.separator()
+            _, state.draw_liquid = imgui.menu_item("Liquid", "", state.draw_liquid)
             imgui.end_menu()
 
     def show_status(self):

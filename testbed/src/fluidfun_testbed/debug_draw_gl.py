@@ -1,7 +1,8 @@
 from fluidfun import AABB, DebugDraw, Vec2, Transform, Color
 from .camera import Camera
 from .testbed_state import state
-from .draw import GLBackground, GLCircles, GLPoints, GLLines
+from .draw import GLBackground, GLCircles, GLParticles, GLPoints, GLLines
+from .liquid_colors import particle_arrays
 from .draw import GLSolidPolygons, GLSolidCircles, GLSolidCapsules
 from imgui_bundle import imgui
 import time
@@ -19,6 +20,7 @@ class GLDebugDraw(DebugDraw):
         self.solid_capsules = GLSolidCapsules(self.camera)
         self.solid_polygons = GLSolidPolygons(self.camera)
         self.points = GLPoints(self.camera)
+        self.particles = GLParticles(self.camera)
         self.lines = GLLines(self.camera)
         # Add storage for debug strings
         self.debug_strings = []
@@ -49,7 +51,14 @@ class GLDebugDraw(DebugDraw):
         )
         self.background.draw()
 
+    def draw_particles(self, particles):
+        """Draw a fluid's particles this frame, from a ``FluidParticles``
+        with at least positions, sizes and liquids read."""
+        self.particles.set_particles(*particle_arrays(particles))
+
     def end_frame(self):
+        # Liquid under the bodies' fills, so a floating body is seen in it.
+        self.particles.draw()
         self.solid_circles.draw()
         self.solid_capsules.draw()
         self.solid_polygons.draw()
