@@ -46,7 +46,7 @@ class FootSensor(BaseTest, category="Events", name="Foot Sensor"):
             self.world.new_body()
             .dynamic()
             .position(0, 2)
-            .lock_rotation()
+            .fixed_rotation()
             .capsule(
                 (0, -0.5),
                 (0, 0.5),
@@ -359,7 +359,7 @@ class Platformer(BaseTest, category="Events", name="Platformer"):
             self.world.new_body()
             .dynamic()
             .position(0, 1)
-            .lock_rotation()
+            .fixed_rotation()
             .linear_damping(0.5)
             .capsule((0, 0), (0, 1), radius=0.5, friction=0.1)
             .build()

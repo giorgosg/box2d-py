@@ -53,9 +53,20 @@ _ARGUMENTS: dict[str, dict[str, Optional[str]]] = {
         "hertz": "constraint_tuning",
         "dampingRatio": "constraint_tuning",
     },
+    # The lock_linear_x and lock_linear_y properties pass the axis, 0 or 1.
+    "b2MotionLockJoint_EnableLinearLock": {"axis": None, "flag": None},
+    "b2MotionLockJoint_IsLinearLockEnabled": {"axis": None},
     "b2PrismaticJoint_SetLimits": _LIMITS,
     "b2RevoluteJoint_SetLimits": _LIMITS,
     "b2Shape_ApplyWind": {"wind": "wind", "drag": "drag", "lift": "lift"},
+    "b2Shape_ApplyBuoyancy": {
+        "waterNormal": "water_normal",
+        "waterPosition": "water_position",
+        "density": "density",
+        "waterVelocity": "water_velocity",
+        "linearDrag": "linear_drag",
+        "angularDrag": "angular_drag",
+    },
     "b2WheelJoint_SetLimits": _LIMITS,
     # fluidfun: the region calls take the fluid, a liquid, the region, then
     # their own arguments.

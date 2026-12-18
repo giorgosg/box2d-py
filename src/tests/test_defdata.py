@@ -26,6 +26,7 @@ from fluidfun import (
     DefData,
     DistanceJointDef,
     FilterJointDef,
+    MotionLockJointDef,
     MotorJointDef,
     MouseJointDef,
     MoverJointDef,
@@ -48,6 +49,7 @@ GEOMETRY = [CircleDef, CapsuleDef, SegmentDef, BoxDef, PolygonDef]
 JOINTS = [
     FilterJointDef,
     WeldJointDef,
+    MotionLockJointDef,
     RevoluteJointDef,
     PrismaticJointDef,
     WheelJointDef,
@@ -127,14 +129,18 @@ def test_only_what_differs_from_the_defaults_is_written():
 
 def test_values_are_json_ready():
     body_def = BodyDef(
-        type="kinematic", position=(1, 2), rotation=0.5, name="lift", lock_x=True
+        type="kinematic",
+        position=(1, 2),
+        rotation=0.5,
+        name="lift",
+        fixed_rotation=True,
     )
     assert body_def.to_dict() == {
         "type": "kinematic",
         "position": [1.0, 2.0],
         "rotation": 0.5,
         "name": "lift",
-        "lock_x": True,
+        "fixed_rotation": True,
     }
 
 
@@ -323,14 +329,14 @@ def test_a_body_reads_back_as_its_definition(world):
         position=(1, 2),
         rotation=0.5,
         linear_velocity=(0, 3),
-        angular_velocity=1.5,
+        # No angular_velocity: a body made with fixed_rotation starts still.
         linear_damping=0.7,
         angular_damping=0.2,
         gravity_scale=0.5,
         sleep_threshold=0.1,
         name="crate",
         enable_sleep=False,
-        lock_rotation=True,
+        fixed_rotation=True,
         is_bullet=True,
     )
     body = fluidfun.Body(world, made)
@@ -610,6 +616,18 @@ def test_a_body_definition_makes_a_body_the_world_reports():
         assert type(body) is Ball and seen == [body]
     finally:
         world.destroy()
+
+
+def test_every_joint_definition_is_in_joints():
+    """Each makes a kind of joint; a new one belongs in the defaults' snapshot."""
+    library = {
+        cls
+        for cls in vars(fluidfun.jointdef).values()
+        if isinstance(cls, type)
+        and cls.__module__ == "fluidfun.jointdef"
+        and getattr(cls, "kind", None)
+    }
+    assert library == set(JOINTS)
 
 
 def test_def_data_is_shared_by_every_definition():

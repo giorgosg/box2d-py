@@ -92,6 +92,8 @@ Forces
 
 * ``shape.apply_wind(wind, drag=1.0, lift=0.0, wake=True)`` - Push the shape
   with a wind (m/s), using the density of air; call it each step it blows
+* ``shape.apply_buoyancy(water_normal=(0, 1), water_position=(0, 0), density=1.0, ...)`` -
+  Float the shape on a flat water line; call it each step. A liquid is for water that moves
 
 Definitions
 ^^^^^^^^^^^

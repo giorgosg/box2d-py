@@ -281,10 +281,8 @@ class BodyDef(DefData):
         user_data: Application specific body data.
         enable_sleep: Set to false if this body should never fall asleep.
         is_awake: Is this body initially awake or sleeping?
-        lock_x: Prevent translation along the world x-axis.
-        lock_y: Prevent translation along the world y-axis.
-        lock_rotation: Prevent rotation. Box2D 3.2 generalised the old
-            fixed_rotation flag into these three independent locks.
+        fixed_rotation: Keep the body from rotating. To keep it from moving
+            along x or y, hold it with a :class:`.MotionLockJointDef`.
         enable_contact_recycling: Reuse contacts between steps where possible.
         is_bullet: Treat this body as high speed object for continuous collision detection.
         is_enabled: Used to disable a body. A disabled body doesn't move or collide.
@@ -305,9 +303,7 @@ class BodyDef(DefData):
     user_data: Optional[object] = None
     enable_sleep: bool = _default_body_def.enableSleep
     is_awake: bool = _default_body_def.isAwake
-    lock_x: bool = _default_body_def.motionLocks.linearX
-    lock_y: bool = _default_body_def.motionLocks.linearY
-    lock_rotation: bool = _default_body_def.motionLocks.angularZ
+    fixed_rotation: bool = _default_body_def.fixedRotation
     enable_contact_recycling: bool = _default_body_def.enableContactRecycling
     is_bullet: bool = _default_body_def.isBullet
     is_enabled: bool = _default_body_def.isEnabled
@@ -330,9 +326,7 @@ class BodyDef(DefData):
         "enable_sleep": _f("bool", live="enable_sleeping", c="enableSleep"),
         # A static or disabled body reads as not awake, though it was made so.
         "is_awake": _f("bool", live=_was_awake, c="isAwake"),
-        "lock_x": _f("bool", c="motionLocks.linearX"),
-        "lock_y": _f("bool", c="motionLocks.linearY"),
-        "lock_rotation": _f("bool", c="motionLocks.angularZ"),
+        "fixed_rotation": _f("bool", c="fixedRotation"),
         "enable_contact_recycling": _f("bool", c="enableContactRecycling"),
         "is_bullet": _f("bool", c="isBullet"),
         "is_enabled": _f("bool", live="enabled", c="isEnabled"),
@@ -391,9 +385,7 @@ class BodyDef(DefData):
 
         body_def.enableSleep = self.enable_sleep
         body_def.isAwake = self.is_awake
-        body_def.motionLocks.linearX = self.lock_x
-        body_def.motionLocks.linearY = self.lock_y
-        body_def.motionLocks.angularZ = self.lock_rotation
+        body_def.fixedRotation = self.fixed_rotation
         body_def.enableContactRecycling = self.enable_contact_recycling
         body_def.isBullet = self.is_bullet
         body_def.isEnabled = self.is_enabled

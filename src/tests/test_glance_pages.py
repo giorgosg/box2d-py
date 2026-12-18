@@ -58,6 +58,8 @@ from fluidfun import (
     FilterJointDef,
     Joint,
     JointDef,
+    MotionLockJoint,
+    MotionLockJointDef,
     MotorJoint,
     MotorJointDef,
     MouseJoint,
@@ -114,6 +116,7 @@ PAGES = {
         Joint,
         DistanceJoint,
         FilterJoint,
+        MotionLockJoint,
         MotorJoint,
         MouseJoint,
         MoverJoint,
@@ -125,6 +128,7 @@ PAGES = {
         JointDef,
         DistanceJointDef,
         FilterJointDef,
+        MotionLockJointDef,
         MotorJointDef,
         MouseJointDef,
         MoverJointDef,
@@ -293,7 +297,7 @@ def bullets(section):
     """``(name, literal)`` for each member a section's bullets lead with.
 
     ``body.apply_force(force, point=None)`` names ``apply_force``, and
-    ``lock_x``, ``lock_y`` names both. The receiver before the last dot is
+    ``lock_linear_x``, ``lock_linear_y`` names both. The receiver before the last dot is
     only the page's example, so it is not read.
     """
     found = []

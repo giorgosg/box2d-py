@@ -22,20 +22,21 @@ relative to each other:
 events a joint under strain reports, and :doc:`../guides/character_movement`
 the mover and pogo joints a character is built from.
 
-===================  ===============================  ======================
-Joint                Made by                          Definition
-===================  ===============================  ======================
-``DistanceJoint``    ``world.add_distance_joint()``   ``DistanceJointDef``
-``FilterJoint``      ``world.add_filter_joint()``     ``FilterJointDef``
-``MotorJoint``       ``world.add_motor_joint()``      ``MotorJointDef``
-``MouseJoint``       ``world.add_mouse_joint()``      ``MouseJointDef``
-``MoverJoint``       ``world.add_mover_joint()``      ``MoverJointDef``
-``PogoJoint``        ``world.add_pogo_joint()``       ``PogoJointDef``
-``PrismaticJoint``   ``world.add_prismatic_joint()``  ``PrismaticJointDef``
-``RevoluteJoint``    ``world.add_revolute_joint()``   ``RevoluteJointDef``
-``WeldJoint``        ``world.add_weld_joint()``       ``WeldJointDef``
-``WheelJoint``       ``world.add_wheel_joint()``      ``WheelJointDef``
-===================  ===============================  ======================
+=====================  =================================  ======================
+Joint                  Made by                            Definition
+=====================  =================================  ======================
+``DistanceJoint``      ``world.add_distance_joint()``     ``DistanceJointDef``
+``FilterJoint``        ``world.add_filter_joint()``       ``FilterJointDef``
+``MotionLockJoint``    ``world.add_motion_lock_joint()``  ``MotionLockJointDef``
+``MotorJoint``         ``world.add_motor_joint()``        ``MotorJointDef``
+``MouseJoint``         ``world.add_mouse_joint()``        ``MouseJointDef``
+``MoverJoint``         ``world.add_mover_joint()``        ``MoverJointDef``
+``PogoJoint``          ``world.add_pogo_joint()``         ``PogoJointDef``
+``PrismaticJoint``     ``world.add_prismatic_joint()``    ``PrismaticJointDef``
+``RevoluteJoint``      ``world.add_revolute_joint()``     ``RevoluteJointDef``
+``WeldJoint``          ``world.add_weld_joint()``         ``WeldJointDef``
+``WheelJoint``         ``world.add_wheel_joint()``        ``WheelJointDef``
+=====================  =================================  ======================
 
 Joint
 -----
@@ -111,6 +112,16 @@ FilterJoint
 
 Stops two particular bodies colliding with each other, and constrains nothing
 else. It has only the members every joint has.
+
+MotionLockJoint
+---------------
+
+Keeps a body from moving along x, along y, or both, in body_a's joint frame:
+the world's axes when body_a is the unrotated ground. To keep a body from
+rotating, set ``body.fixed_rotation``.
+
+* ``lock.lock_linear_x`` - Get/set whether the anchor is kept from moving along x
+* ``lock.lock_linear_y`` - Get/set whether the anchor is kept from moving along y
 
 MotorJoint
 ----------
@@ -206,6 +217,7 @@ Pins two bodies together at a point they both turn about: a hinge.
 * ``revolute.target_angle`` - Get/set the angle the spring pulls towards (rad)
 * ``revolute.spring_hertz`` - Get/set the spring's frequency (Hz)
 * ``revolute.spring_damping_ratio`` - Get/set the spring's damping ratio
+* ``revolute.max_spring_torque`` - Get/set the most torque the spring may apply (N·m); unlimited by default
 
 WeldJoint
 ---------
@@ -274,6 +286,12 @@ FilterJointDef
 
 * ``FilterJointDef(body_a, body_b, ...)`` - Only the bodies are used; the
   anchors and ``collide_connected`` are ignored
+
+MotionLockJointDef
+------------------
+
+* ``MotionLockJointDef(body_a, body_b, ...)`` - The shared fields, then these
+* ``lock_linear_x``, ``lock_linear_y`` - Keep the anchor from moving along x or y
 
 MotorJointDef
 -------------
@@ -353,6 +371,7 @@ RevoluteJointDef
 * ``enable_spring`` - Pull the joint towards ``target_angle`` with a spring
 * ``target_angle`` - The angle the spring pulls towards (rad)
 * ``spring_hertz``, ``spring_damping_ratio`` - The spring's frequency and damping ratio
+* ``max_spring_torque`` - The most torque the spring may apply (N·m); unlimited by default
 
 WeldJointDef
 ------------
