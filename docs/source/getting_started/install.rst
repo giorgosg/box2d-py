@@ -79,6 +79,15 @@ them. The release candidate has to be named in the lower bound: PEP 440 sorts
 ``3.2.0rc1`` before ``3.2``, and pip skips pre-releases unless a specifier
 names one, so ``>=3.2`` alone would leave the candidates out.
 
+.. note::
+
+   The ``main`` branch has moved on to Box2D's own main branch, which is 3.3
+   in development: its ``box2d`` submodule is pinned to upstream commit
+   ``1b7aa84``, as Box2D has tagged no 3.3 release yet. A build from it
+   reports ``BOX2D_VERSION`` as ``(3, 3, 0)``, and its API is 3.3's. The
+   released 3.2.0rc1 was built against v3.2.0; the next release will follow
+   Box2D 3.3 once it is tagged.
+
 Two values tell the versions apart at runtime. ``box2d.__version__`` is the
 binding's, read from the installed package; imported from a source tree that
 was never installed, it is ``"0+unknown"``:
@@ -94,7 +103,7 @@ was never installed, it is ``"0+unknown"``:
 .. code-block:: python
 
     >>> box2d.BOX2D_VERSION
-    (3, 2, 0)
+    (3, 3, 0)
 
 Threads
 -------

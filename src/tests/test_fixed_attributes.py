@@ -156,7 +156,7 @@ def test_only_names_that_can_be_set_are_offered(world):
 
 
 def test_a_one_letter_name_gets_no_guess(objects):
-    """``body.x`` is not a misspelt ``lock_x``."""
+    """``body.x`` is too short to be taken for a misspelt name."""
     with pytest.raises(AttributeError) as raised:
         objects["body"].x = 1.0
     assert "Did you mean" not in str(raised.value)

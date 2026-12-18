@@ -171,7 +171,7 @@ and destroying one a step costs little.
     REST_LENGTH = 0.9
 
     character = (
-        world.new_body().dynamic().position(0, 2).lock_rotation().enable_sleep(False)
+        world.new_body().dynamic().position(0, 2).fixed_rotation().enable_sleep(False)
         # The joints do the moving, and friction would fight them.
         .capsule(FOOT, (0, 0.5), 0.3, friction=0.0)
         .build()

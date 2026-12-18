@@ -100,6 +100,9 @@ class Counters:
             than log2(proxy count) is unbalanced and slow to query.
         task_count: Tasks the step was split into, which is how the work was
             spread across workers.
+        enqueue_count: Of those, the ones handed to the task system to run;
+            the rest ran on the thread that called step. A world on one
+            thread hands some over too, and runs them in place.
         color_counts: Contacts per solver graph colour. Constraints in one
             colour are solved in parallel, so an even spread parallelises well
             and everything landing in one colour does not.
@@ -117,6 +120,7 @@ class Counters:
     static_tree_height: int = 0
     tree_height: int = 0
     task_count: int = 0
+    enqueue_count: int = 0
     color_counts: Optional[List[int]] = None
     awake_contact_count: int = 0
     recycled_contact_count: int = 0

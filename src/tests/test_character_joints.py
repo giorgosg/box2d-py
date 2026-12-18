@@ -23,7 +23,7 @@ def world():
 
 
 def character(world, position=(0, 2)):
-    body = world.add_body(body_type="dynamic", position=position, lock_rotation=True)
+    body = world.add_body(body_type="dynamic", position=position, fixed_rotation=True)
     body.add_circle(radius=0.5, density=1, friction=0)
     return body
 

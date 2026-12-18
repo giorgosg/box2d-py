@@ -307,6 +307,7 @@ MAKERS = {
         for kind in (
             "filter",
             "weld",
+            "motion_lock",
             "revolute",
             "prismatic",
             "wheel",

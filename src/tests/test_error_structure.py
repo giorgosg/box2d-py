@@ -342,6 +342,9 @@ NEVER_SET = {
 #: A pose checked whole, which Python takes as a position and a rotation.
 TOLD_NOTHING = {
     ("b2Body_SetTargetTransform", "b2IsValidWorldTransform( target )"),
+    # An axis, which Python's lock_linear_x and lock_linear_y always pass right.
+    ("b2MotionLockJoint_EnableLinearLock", "0 <= axis && axis < 2"),
+    ("b2MotionLockJoint_IsLinearLockEnabled", "0 <= axis && axis < 2, false"),
 }
 
 #: Checked functions no wrapper calls.

@@ -52,7 +52,7 @@ __all__ = ["DEFAULTS_VERSION", "DefData", "DefField", "def_from_dict"]
 #: own. A field missing from a dictionary means "the default of the version
 #: reading it", and defaults change between versions, so a file format writes
 #: this once at its top, and archives use ``to_dict(full=True)``.
-DEFAULTS_VERSION = "3.2.0-1"
+DEFAULTS_VERSION = "3.3.0-1"
 
 _D = TypeVar("_D", bound="DefData")
 
@@ -71,7 +71,7 @@ class DefField(NamedTuple):
     #: a field that must be given, or one worked out when the object is made.
     default: Any
     #: The field in Box2D's own structure, such as ``"linearDamping"`` or
-    #: ``"motionLocks.linearX"``; None if it has no one field there.
+    #: ``"base.localFrameA.p"``; None if it has no one field there.
     c_name: Optional[str]
     #: The unit, such as ``"m"``, ``"rad/s"`` or ``"Hz"``; None if it has none.
     unit: Optional[str]

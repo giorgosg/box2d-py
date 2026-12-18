@@ -123,7 +123,7 @@ class DynamicMover:
             .dynamic()
             .position(position)
             .gravity_scale(gravity_scale)
-            .lock_rotation()
+            .fixed_rotation()
             .enable_sleep(False)
             .name("mover")
             # The joints do all the moving, and surface friction would fight
