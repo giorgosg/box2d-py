@@ -709,9 +709,9 @@ class MotionLocks(BaseTest, category="Joints", name="Motion Locks"):
     """Six boxes, each held by a different kind of joint, sharing one set of
     motion locks.
 
-    Box2D 3.2 replaced the single fixed-rotation flag with three independent
-    locks: no movement along x, none along y, and no rotation. A lock is part
-    of the body, not of any joint, so each joint has to work around it.
+    A body's fixed_rotation keeps it from turning, and a motion lock joint to
+    the ground, anchored at its centre, keeps it from moving along x, y or
+    both. Each box has both, so the other joint has to work around them.
     From the left the boxes hang from a distance, motor, prismatic, revolute,
     weld and wheel joint; tick the locks to watch how each one reacts, and
     shove the first box to see a lock hold against an impulse.
@@ -722,7 +722,7 @@ class MotionLocks(BaseTest, category="Joints", name="Motion Locks"):
 
     lock_x = UI.bool(False, label="Lock Linear X")
     lock_y = UI.bool(False, label="Lock Linear Y")
-    lock_rotation = UI.bool(True, label="Lock Angular Z")
+    fixed_rotation = UI.bool(True, label="Fixed Rotation")
     shove = UI.button("Shove first box")
 
     def setup(self):
@@ -731,9 +731,7 @@ class MotionLocks(BaseTest, category="Joints", name="Motion Locks"):
         box = (
             self.world.new_body()
             .dynamic()
-            .lock_x(self.lock_x)
-            .lock_y(self.lock_y)
-            .lock_rotation(self.lock_rotation)
+            .fixed_rotation(self.fixed_rotation)
             .box(2, 2)
         )
         attach = (
@@ -745,11 +743,21 @@ class MotionLocks(BaseTest, category="Joints", name="Motion Locks"):
             self.attach_wheel,
         )
         self.bodies = []
+        self.locks = []
         for index, attach_joint in enumerate(attach):
             position = Vec2(-12.5 + 5.0 * index, 10.0)
             body = box.position(position).build()
             attach_joint(ground, body, position)
             self.bodies.append(body)
+            self.locks.append(
+                self.world.add_motion_lock_joint(
+                    ground,
+                    body,
+                    anchor=position,
+                    lock_linear_x=self.lock_x,
+                    lock_linear_y=self.lock_y,
+                )
+            )
 
     def attach_distance(self, ground, body, position):
         # Hung from a point above the box by a rod 2 m long.
@@ -805,12 +813,12 @@ class MotionLocks(BaseTest, category="Joints", name="Motion Locks"):
 
     @lock_x.callback
     @lock_y.callback
-    @lock_rotation.callback
+    @fixed_rotation.callback
     def on_lock_change(self, key, value):
-        for body in self.bodies:
-            body.lock_x = self.lock_x
-            body.lock_y = self.lock_y
-            body.lock_rotation = self.lock_rotation
+        for body, lock in zip(self.bodies, self.locks):
+            lock.lock_linear_x = self.lock_x
+            lock.lock_linear_y = self.lock_y
+            body.fixed_rotation = self.fixed_rotation
             # A body at rest is asleep, and would not notice the new lock.
             body.awake = True
 

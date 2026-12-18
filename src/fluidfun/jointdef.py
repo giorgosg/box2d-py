@@ -188,6 +188,31 @@ class WeldJointDef(JointDef):
 
 
 @dataclass(slots=True, repr=False, eq=False)
+class MotionLockJointDef(JointDef):
+    """Keeps a body from moving along x, along y, or both.
+
+    The axes are those of body_a's joint frame, which line up with the world's
+    when body_a is the unrotated ground. Locking both holds body_b's anchor on
+    body_a's; locking one leaves it free to slide along the other axis. To
+    keep a body from rotating, set its :attr:`.Body.fixed_rotation` instead.
+
+    Attributes:
+        lock_linear_x: Keep body_b's anchor from moving along x.
+        lock_linear_y: Keep body_b's anchor from moving along y.
+    """
+
+    lock_linear_x: Optional[bool] = None
+    lock_linear_y: Optional[bool] = None
+
+    kind: ClassVar[Optional[str]] = "motion_lock"
+    _c_struct = "b2MotionLockJointDef"
+    _table = {
+        "lock_linear_x": _f("bool", c="lockLinearX"),
+        "lock_linear_y": _f("bool", c="lockLinearY"),
+    }
+
+
+@dataclass(slots=True, repr=False, eq=False)
 class RevoluteJointDef(JointDef):
     """Pins two bodies together at a point and lets them rotate about it.
 
@@ -204,6 +229,8 @@ class RevoluteJointDef(JointDef):
         spring_hertz: Spring frequency.
         spring_damping_ratio: Spring damping ratio.
         target_angle: The angle the spring pulls towards, in radians.
+        max_spring_torque: Torque the spring may apply, in newton-metres.
+            Unlimited by default.
     """
 
     lower_limit: Optional[float] = None
@@ -217,6 +244,7 @@ class RevoluteJointDef(JointDef):
     spring_hertz: Optional[float] = None
     spring_damping_ratio: Optional[float] = None
     target_angle: Optional[float] = None
+    max_spring_torque: Optional[float] = None
 
     kind: ClassVar[Optional[str]] = "revolute"
     _c_struct = "b2RevoluteJointDef"
@@ -232,6 +260,7 @@ class RevoluteJointDef(JointDef):
         "spring_hertz": _f("float", "Hz", NON_NEGATIVE, c="hertz"),
         "spring_damping_ratio": _f("float", range=NON_NEGATIVE, c="dampingRatio"),
         "target_angle": _f("float", "rad", c="targetAngle"),
+        "max_spring_torque": _f("float", "N*m", NON_NEGATIVE, c="maxSpringTorque"),
     }
 
 
@@ -617,6 +646,7 @@ def _bind_joint_classes() -> None:
     for definition, name in (
         (FilterJointDef, "FilterJoint"),
         (WeldJointDef, "WeldJoint"),
+        (MotionLockJointDef, "MotionLockJoint"),
         (RevoluteJointDef, "RevoluteJoint"),
         (PrismaticJointDef, "PrismaticJoint"),
         (WheelJointDef, "WheelJoint"),

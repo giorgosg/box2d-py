@@ -143,6 +143,12 @@ ENTRY_POINTS = {
     "World.add_revolute_joint.local_anchor_b": lambda w, bs, p: w.add_revolute_joint(
         *bs, local_anchor_a=(0.0, 0.0), local_anchor_b=p
     ),
+    "World.add_motion_lock_joint.local_anchor_a": lambda w, bs, p: (
+        w.add_motion_lock_joint(*bs, local_anchor_a=p, local_anchor_b=(0.0, 0.0))
+    ),
+    "World.add_motion_lock_joint.local_anchor_b": lambda w, bs, p: (
+        w.add_motion_lock_joint(*bs, local_anchor_a=(0.0, 0.0), local_anchor_b=p)
+    ),
     "World.add_weld_joint.local_anchor_a": lambda w, bs, p: w.add_weld_joint(
         *bs, local_anchor_a=p, local_anchor_b=(0.0, 0.0)
     ),
@@ -196,6 +202,9 @@ ENTRY_POINTS = {
         *bs, anchor=p
     ),
     "World.add_weld_joint.anchor": lambda w, bs, p: w.add_weld_joint(*bs, anchor=p),
+    "World.add_motion_lock_joint.anchor": lambda w, bs, p: w.add_motion_lock_joint(
+        *bs, anchor=p
+    ),
     "World.add_prismatic_joint.anchor": lambda w, bs, p: w.add_prismatic_joint(
         *bs, anchor=p, axis=(1.0, 0.0)
     ),

@@ -78,6 +78,7 @@ Joint Creation
 * ``world.add_prismatic_joint(body_a, body_b, ...)`` - Create a joint allowing sliding along an axis
 * ``world.add_wheel_joint(body_a, body_b, ...)`` - Create a joint for vehicle suspension simulation
 * ``world.add_weld_joint(body_a, body_b, ...)`` - Create a joint that rigidly connects bodies
+* ``world.add_motion_lock_joint(body_a, body_b, ...)`` - Keep a body from moving along x, y or both
 * ``world.add_motor_joint(body_a, body_b, ...)`` - Create a joint to control relative motion
 * ``world.add_mouse_joint(body, target, ...)`` - Create a joint for interactive object dragging
 * ``world.add_filter_joint(body_a, body_b)`` - Stop two specific bodies colliding, and constrain nothing else

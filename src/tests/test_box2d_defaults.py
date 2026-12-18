@@ -59,6 +59,10 @@ _JOINTS = {
         lambda world, a, b: world.add_filter_joint(a, b),
         lib.b2DefaultFilterJointDef,
     ),
+    "MotionLockJoint": (
+        lambda world, a, b: world.add_motion_lock_joint(a, b),
+        lib.b2DefaultMotionLockJointDef,
+    ),
     "MotorJoint": (
         lambda world, a, b: world.add_motor_joint(a, b),
         lib.b2DefaultMotorJointDef,

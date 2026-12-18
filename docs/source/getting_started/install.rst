@@ -79,6 +79,12 @@ them. The release candidate has to be named in the lower bound: PEP 440 sorts
 ``3.2.0rc1`` before ``3.2``, and pip skips pre-releases unless a specifier
 names one, so ``>=3.2`` alone would leave the candidates out.
 
+.. note::
+
+   This package is built against fluidfun, Box2D 3.3 with liquids added: its
+   submodule in ``box2d/`` is pinned to a commit of fluidfun's main branch, which
+   reports ``BOX2D_VERSION`` as Box2D's own ``(3, 3, 0)``.
+
 Two values tell the versions apart at runtime. ``fluidfun.__version__`` is the
 binding's, read from the installed package; imported from a source tree that
 was never installed, it is ``"0+unknown"``:
@@ -94,7 +100,7 @@ was never installed, it is ``"0+unknown"``:
 .. code-block:: python
 
     >>> fluidfun.BOX2D_VERSION
-    (3, 2, 0)
+    (3, 3, 0)
 
 Threads
 -------

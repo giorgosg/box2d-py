@@ -3,9 +3,10 @@
 [![Documentation Status](https://readthedocs.org/projects/box2d-py/badge/)](https://box2d-py.readthedocs.io/)
 [![Build Status](https://github.com/giorgosg/box2d-py/actions/workflows/build-matrix.yml/badge.svg)](https://github.com/giorgosg/box2d-py/actions/workflows/build-matrix.yml)
 
-Python bindings for the [Box2D physics engine](https://box2d.org/) v3.2.0,
-built with CFFI. Box2D itself is compiled into the package and does the
-simulating; the bodies, shapes, joints, queries and events around it are
+Python bindings for [fluidfun](https://github.com/giorgosg/fluidfun), the
+[Box2D physics engine](https://box2d.org/) 3.3 with liquids added, built with
+CFFI. fluidfun itself is compiled into the package and does the simulating;
+the bodies, shapes, joints, liquids, queries and events around it are
 ordinary Python objects. It runs on Linux, macOS and Windows with Python 3.12,
 3.13 or 3.14, and in WebAssembly under Pyodide. A testbed comes with it: a
 window of example scenarios to run and edit, and to write your own in.
@@ -165,9 +166,11 @@ building and serving it.
 3.2.0rc1 is the first release of these bindings for Box2D v3.2, and a release
 candidate: the API may still change before 3.2.0.
 
-Built against Box2D's v3.2.0 release (`fluidfun.BOX2D_VERSION`); the `fluidfun`
-submodule is pinned to that tag. The binding's own version is
-`fluidfun.__version__`.
+Built against fluidfun (`fluidfun.BOX2D_VERSION`), Box2D 3.3 with liquids
+added: the submodule in `box2d/` is pinned to a commit of
+[giorgosg/fluidfun](https://github.com/giorgosg/fluidfun)'s main branch, and
+its first three version numbers are those of the Box2D it is built on. The
+binding's own version is `fluidfun.__version__`.
 
 Bound and covered by tests on Linux, macOS and Windows for Python 3.12, 3.13
 and 3.14, and in WebAssembly:

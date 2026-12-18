@@ -3,6 +3,7 @@ This module defines the ShapeDef class for configuring shapes in Box2D.
 A shape definition is used to create shapes with specific properties.
 """
 
+import math
 from dataclasses import dataclass, field
 from typing import ClassVar, Optional, Any, Iterable, Sequence
 from ._checked import lib, ffi
@@ -755,3 +756,76 @@ class ChainDef(DefData):
             chain_def.filter = lib.b2DefaultFilter()
 
         return chain_def
+
+
+#: What :func:`compute_chains` says of its loops, by Box2D's status.
+_CHAIN_STATUS = {
+    lib.b2_chainStatusSuccess: "success",
+    lib.b2_chainStatusCornerTouch: "corner_touch",
+    lib.b2_chainStatusOverlap: "overlap",
+}
+
+
+@dataclass(frozen=True)
+class ChainResult:
+    """The loops :func:`compute_chains` traced round some polygons.
+
+    Attributes:
+        chains: Each loop's points, in order, ready for
+            ``body.add_chain(points, loop=True)``.
+        status: ``"success"``; ``"corner_touch"`` when polygons meet at a
+            single corner, a point the loop passes through twice; or
+            ``"overlap"`` when polygons overlap, so an edge was found twice
+            and the loops may not be what was meant.
+    """
+
+    chains: list[list[Vec2]]
+    status: str
+
+
+def compute_chains(polygons: Iterable[Any], weld_tolerance: float = 0.0) -> ChainResult:
+    """Merge polygons into the chain loops round their outline.
+
+    Points closer than ``weld_tolerance`` are welded into one, and an edge
+    two polygons share drops out, so a row of boxes becomes one rectangle and
+    a level built from tiles becomes terrain a body slides across without
+    catching on the seams. Box2D welds at its linear slop (0.005 m) at the
+    least, which the default asks for.
+
+    Args:
+        polygons: :class:`BoxDef` and :class:`PolygonDef`, or anything with
+            a ``b2Polygon``, in the coordinates of the body the chains go on.
+        weld_tolerance: How close two points must be to become one, in
+            metres.
+
+    Raises:
+        ValueError: If ``weld_tolerance`` is not finite.
+
+    Example:
+        >>> from fluidfun import BoxDef, World, compute_chains
+        >>> row = [BoxDef(1, 1, offset=(x, 0)) for x in range(3)]
+        >>> result = compute_chains(row)
+        >>> result.status, len(result.chains), len(result.chains[0])
+        ('success', 1, 4)
+        >>> ground = World().add_body()
+        >>> _ = ground.add_chain(result.chains[0], loop=True)
+    """
+    if not math.isfinite(weld_tolerance):
+        raise ValueError(f"weld_tolerance must be finite, not {weld_tolerance!r}")
+    shapes = [polygon.b2Polygon for polygon in polygons]
+    if not shapes:
+        return ChainResult([], "success")
+    result = ffi.new(
+        "b2ChainResult*",
+        lib.b2ComputeChains(
+            ffi.new("b2Polygon[]", shapes), len(shapes), float(weld_tolerance)
+        ),
+    )
+    try:
+        chains = [
+            [Vec2(chain.points[i].x, chain.points[i].y) for i in range(chain.count)]
+            for chain in result.chains[0 : result.chainCount]
+        ]
+        return ChainResult(chains, _CHAIN_STATUS[result.status])
+    finally:
+        lib.b2FreeChains(result)
