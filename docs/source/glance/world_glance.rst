@@ -45,7 +45,7 @@ See :doc:`/guides/own_classes`.
 
 * ``World.classes`` - ``{library class: subclass}`` a subclass of World sets, so that ``{Body: Ball}`` makes every body a ``Ball``
 * ``world.class_for(base)`` - The class this world makes where the library would make ``base``
-* ``world.object_created(obj)`` - Override to hear of each body, shape, chain and joint made
+* ``world.object_created(obj)`` - Override to hear of each body, shape, chain, joint, fluid, liquid and emitter made
 * ``world.object_destroyed(obj, cause)`` - Override to hear of each one destroyed, children first, while it can still be read
 
 ``fluidfun.classes_with(mixin, base)`` builds a class map putting one mixin into

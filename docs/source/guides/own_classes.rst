@@ -28,8 +28,9 @@ to make instead:
     >>> ball.kick()
 
 The map applies wherever the world makes that class: ``add_body``, the
-builder, every ``add_*`` on a body, every ``add_*_joint``, and anything Box2D
-hands back afterwards, since that is the object the world made. A subclass of
+builder, every ``add_*`` on a body, every ``add_*_joint``, ``create_fluid``,
+``create_liquid`` and ``create_emitter``, and anything Box2D hands back
+afterwards, since that is the object the world made. A subclass of
 World sets it once for every world of its kind, and ``World(classes=...)``
 adds to it for one world:
 
@@ -54,6 +55,8 @@ A few rules hold the map to what the world makes:
   a Polygon, since boxes are made differently. A chain's segments, which
   Box2D makes, follow the ChainSegment entry.
 - **A mouse joint's proxy is a body,** and so of the class mapped for Body.
+- **Fluid, Liquid and Emitter are kinds too.** A liquid of your own class can
+  keep its colour, or a record of what it spawned, as a body keeps its score.
 - **A bad map fails when the world is made.** A key the world never makes
   raises ``ValueError``; a value that is not a subclass of its key raises
   ``TypeError``.
@@ -84,6 +87,28 @@ mixin and let :func:`~fluidfun.world.classes_with` make a subclass of each kind:
 It makes each class once and hands the same ones back on every call, so a map
 built with it can be merged with others: ``{**classes_with(Glowing, Shape),
 Body: Ball}``.
+
+Liquids of your own
+-------------------
+
+A liquid is mapped like a body. ``world.fluid.liquids`` and
+``liquid.emitters`` then hand back the same objects:
+
+.. code-block:: python
+
+    >>> from fluidfun import Liquid
+    >>> class Paint(Liquid):
+    ...     colour = "blue"
+    ...     def spawn_box(self, lower_bound, upper_bound, velocity=(0, 0)):
+    ...         added = super().spawn_box(lower_bound, upper_bound, velocity)
+    ...         print("spawned", added > 0)
+    ...         return added
+    >>> world = World(classes={Liquid: Paint})
+    >>> paint = world.create_fluid().create_liquid()
+    >>> paint.colour, world.fluid.liquids[0] is paint
+    ('blue', True)
+    >>> _ = paint.spawn_box((0, 0), (1, 1))
+    spawned True
 
 Hearing of what is made and destroyed
 -------------------------------------
@@ -118,9 +143,10 @@ What they promise:
   its class's own ``__init__`` included, in the order things are made: a body
   before the shapes added to it, a chain before its segments.
 - **Everything that goes is reported, children first.** Destroying a body takes
-  its joints, chains and shapes with it, a chain its segments, a mouse joint
-  its proxy body, the world everything; each is reported before its parent, so
-  a shape can still reach its body. ``cause`` is the object whose ``destroy()``
+  its joints, chains and shapes with it, and the emitters on it; a chain its
+  segments, a mouse joint its proxy body, a fluid its liquids, a liquid its
+  emitters, the world everything. Each is reported before its parent, so a
+  shape can still reach its body. ``cause`` is the object whose ``destroy()``
   started it, or the world.
 - **Reported while still readable.** ``object_destroyed`` runs before Box2D lets
   go of anything, so the object's last position or force is there to read.
@@ -128,12 +154,14 @@ What they promise:
   every object is still reported and destroyed, and the first exception is
   raised after. One from ``object_created`` reaches the caller once everything
   made has been reported, and the objects stay made.
-- **Only what the world and bodies make.** An object made by calling its class,
-  or a shape class's ``create``, is reported neither made nor destroyed. A
+- **Only what the world, bodies, fluid and liquids make.** An object made by
+  calling its class, or a shape class's ``create``, is reported neither made
+  nor destroyed. A
   world garbage collected without ``destroy()`` reports nothing.
 - **Once each.** Destroying something again from inside ``object_destroyed``,
   even what is already going, does nothing; adding a shape or joint to a body
-  that is going raises ``RuntimeError``.
+  that is going, a liquid to a fluid that is going, or an emitter to a liquid
+  or body that is going, raises ``RuntimeError``.
 - **A mouse joint's proxy body is reported** like any other body, just before
   the joint. It is the joint's ``body_a``, and goes with it.
 

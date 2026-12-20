@@ -667,11 +667,16 @@ class Fluid(FixedAttributes):
     _fluid_id = IdRef(lib.b2Fluid_IsValid, "fluid")
 
     def __init__(self, world: "World", fluid_id: Any) -> None:
-        """Wrap a fluid Box2D has made. Use :meth:`.World.create_fluid`."""
+        """Wrap a fluid Box2D has made. Use :meth:`.World.create_fluid`.
+
+        A subclass named in the world's class map is made with these same
+        arguments, and passes them on to this.
+        """
         self._world = world
         join_world(self, world)
         self._fluid_id = fluid_id
         self._liquids = _IdTable("liquid")
+        world._fluid = self
 
     @property
     def world(self) -> "World":
@@ -686,17 +691,17 @@ class Fluid(FixedAttributes):
     def destroy(self) -> None:
         """Remove this fluid and every liquid and particle in it.
 
-        Destroying a fluid already gone does nothing.
+        Destroying a fluid already gone does nothing. Its emitters, then its
+        liquids, then the fluid are reported to
+        :meth:`.World.object_destroyed`.
 
         Raises:
             RuntimeError: If called from a world callback during a step.
         """
-        if not self.is_valid:
+        raw = raw_id(self, "_fluid_id")
+        if raw is None:
             return
-        self._world._refuse_while_locked("fluid")
-        lib.b2DestroyFluid(self._fluid_id)
-        self._world._fluid = None
-        self._liquids.clear()
+        self._world._destroy(self, "fluid", lambda: lib.b2DestroyFluid(raw))
 
     adaptive_depth: B2Accessor[float, float] = b2_float(
         lib.b2Fluid_GetAdaptiveDepth,
@@ -778,17 +783,21 @@ class Fluid(FixedAttributes):
             liquid_def = LiquidDef()
         if fields:
             liquid_def = dataclasses.replace(liquid_def, **fields)
-        self._world._refuse_while_locked("liquid", "create")
+        world = self._world
+        world._refuse_while_locked("liquid", "create")
+        world._refuse_dying(self)
         c_def = ffi.new("b2LiquidDef*", liquid_def.b2LiquidDef)
         liquid_id = lib.b2CreateLiquid(self._fluid_id, c_def)
         if liquid_id.index1 == 0:  # b2_nullLiquidId
             raise ValueError(f"a fluid holds at most {MAX_LIQUIDS} liquids")
-        liquid = Liquid(self, liquid_id)
-        self._liquids.add(liquid_id, liquid)
-        return liquid
-
-    def _forget_liquid(self, liquid: "Liquid") -> None:
-        self._liquids.remove(raw_id(liquid, "_liquid_id"))
+        try:
+            return world._make(Liquid, self, liquid_id)
+        except BaseException:
+            # A class whose __init__ raised before wrapping it: Box2D would
+            # keep a liquid nothing can reach.
+            if self._liquids.find(liquid_id) is None:
+                lib.b2DestroyLiquid(liquid_id)
+            raise
 
     def liquid_of(self, index: int) -> Optional["Liquid"]:
         """The liquid :attr:`FluidParticles.liquids` numbers ``index``, or
@@ -1077,11 +1086,16 @@ class Liquid(FixedAttributes):
     _liquid_id = IdRef(lib.b2Liquid_IsValid, "liquid")
 
     def __init__(self, fluid: Fluid, liquid_id: Any) -> None:
-        """Wrap a liquid Box2D has made. Use :meth:`Fluid.create_liquid`."""
+        """Wrap a liquid Box2D has made. Use :meth:`Fluid.create_liquid`.
+
+        A subclass named in the world's class map is made with these same
+        arguments, and passes them on to this.
+        """
         self._fluid = fluid
         join_world(self, fluid.world)
         self._liquid_id = liquid_id
         self._emitters = _IdTable("emitter")
+        fluid._liquids.add(liquid_id, self)
 
     @property
     def fluid(self) -> Fluid:
@@ -1096,16 +1110,16 @@ class Liquid(FixedAttributes):
     def destroy(self) -> None:
         """Remove this liquid and every particle of it.
 
-        Destroying a liquid already gone does nothing.
+        Destroying a liquid already gone does nothing. Its emitters, then
+        the liquid, are reported to :meth:`.World.object_destroyed`.
 
         Raises:
             RuntimeError: If called from a world callback during a step.
         """
-        if not self.is_valid:
+        raw = raw_id(self, "_liquid_id")
+        if raw is None:
             return
-        self._fluid.world._refuse_while_locked("liquid")
-        lib.b2DestroyLiquid(self._liquid_id)
-        self._fluid._forget_liquid(self)
+        self._fluid.world._destroy(self, "liquid", lambda: lib.b2DestroyLiquid(raw))
 
     index: B2Accessor[int, int] = b2_int(
         lib.b2Liquid_GetIndex,
@@ -1177,14 +1191,20 @@ class Liquid(FixedAttributes):
             emitter_def = EmitterDef()
         if fields:
             emitter_def = dataclasses.replace(emitter_def, **fields)
-        self._fluid.world._refuse_while_locked("emitter", "create")
+        world = self._fluid.world
+        world._refuse_while_locked("emitter", "create")
+        world._refuse_dying(self, emitter_def.body)
         c_def = ffi.new("b2EmitterDef*", emitter_def.b2EmitterDef)
         emitter_id = lib.b2CreateEmitter(self._liquid_id, c_def)
         if emitter_id.index1 == 0:  # b2_nullEmitterId
             raise ValueError(f"a fluid holds at most {MAX_EMITTERS} emitters")
-        emitter = Emitter(self, emitter_id)
-        self._emitters.add(emitter_id, emitter)
-        return emitter
+        try:
+            return world._make(Emitter, self, emitter_id)
+        except BaseException:
+            # As for a liquid: nothing would reach the emitter Box2D made.
+            if self._emitters.find(emitter_id) is None:
+                lib.b2DestroyEmitter(emitter_id)
+            raise
 
     @property
     def emitters(self) -> list["Emitter"]:
@@ -1267,10 +1287,15 @@ class Emitter(FixedAttributes):
     _emitter_id = IdRef(lib.b2Emitter_IsValid, "emitter")
 
     def __init__(self, liquid: Liquid, emitter_id: Any) -> None:
-        """Wrap an emitter Box2D has made. Use :meth:`Liquid.create_emitter`."""
+        """Wrap an emitter Box2D has made. Use :meth:`Liquid.create_emitter`.
+
+        A subclass named in the world's class map is made with these same
+        arguments, and passes them on to this.
+        """
         self._liquid = liquid
         join_world(self, liquid.fluid.world)
         self._emitter_id = emitter_id
+        liquid._emitters.add(emitter_id, self)
 
     @property
     def liquid(self) -> Liquid:
@@ -1289,11 +1314,12 @@ class Emitter(FixedAttributes):
         Raises:
             RuntimeError: If called from a world callback during a step.
         """
-        if not self.is_valid:
+        raw = raw_id(self, "_emitter_id")
+        if raw is None:
             return
-        self._liquid.fluid.world._refuse_while_locked("emitter")
-        lib.b2DestroyEmitter(self._emitter_id)
-        self._liquid._emitters.remove(raw_id(self, "_emitter_id"))
+        self._liquid.fluid.world._destroy(
+            self, "emitter", lambda: lib.b2DestroyEmitter(raw)
+        )
 
     def to_def(self) -> EmitterDef:
         """Its settings now, as an :class:`EmitterDef`."""
