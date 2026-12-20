@@ -78,7 +78,7 @@ from .shape import (
 )
 from .lifetime import IdRef, _IdTable, raw_id, is_live, new_liveness
 from ._fixed_attributes import FixedAttributes
-from .fluid import Fluid, FluidDef
+from .fluid import Emitter, Fluid, FluidDef, Liquid
 from dataclasses import dataclass, replace as _replace
 from typing import (
     Any,
@@ -284,12 +284,15 @@ _MADE = (
     RevoluteJoint,
     WeldJoint,
     WheelJoint,
+    Fluid,
+    Liquid,
+    Emitter,
 )
 
 _T = TypeVar("_T")
 
 #: An object a world makes, and so one its hooks report.
-_Made = Union[Body, Shape, Chain, Joint]
+_Made = Union[Body, Shape, Chain, Joint, Fluid, Liquid, Emitter]
 
 
 def _made_as(cls: type) -> Optional[type]:
@@ -348,7 +351,8 @@ def classes_with(mixin: Type[Any], base: Type[Any]) -> Dict[Type[Any], Type[Any]
         mixin: The class to mix in. It comes first in each new class, so its
             methods win; an ``__init__`` of its own must pass every argument
             on to ``super().__init__``.
-        base: Body, Shape, Chain, Joint, or any one kind of them.
+        base: Body, Shape, Chain, Joint, or any one kind of them; or Fluid,
+            Liquid or Emitter.
 
     Returns:
         ``{library class: mixed class}``, ready for ``World(classes=...)``,
@@ -898,8 +902,14 @@ class World(FixedAttributes):
         fluid_id = lib.b2CreateFluid(self._world_id, c_def)
         if fluid_id.index1 == 0:  # b2_nullFluidId
             raise ValueError("this world already has a fluid; a world has at most one")
-        self._fluid = Fluid(self, fluid_id)
-        return self._fluid
+        try:
+            return self._make(Fluid, self, fluid_id)
+        except BaseException:
+            # A class whose __init__ raised before wrapping it: Box2D would
+            # keep a fluid nothing can reach, and refuse the world another.
+            if self._fluid is None:
+                lib.b2DestroyFluid(fluid_id)
+            raise
 
     @property
     def fluid(self) -> Optional[Fluid]:
@@ -935,7 +945,8 @@ class World(FixedAttributes):
         return self.classes.get(base, base)
 
     def object_created(self, obj: _Made) -> None:
-        """Called with each body, shape, chain and joint this world makes.
+        """Called with each body, shape, chain, joint, fluid, liquid and
+        emitter this world makes.
 
         Does nothing; a subclass overrides it to keep a list of its own, or to
         tell another part of the program. It runs once the object is fully
@@ -943,25 +954,30 @@ class World(FixedAttributes):
         made: a body before the shapes added to it, a chain before its
         segments, a mouse joint's proxy body before the joint.
 
-        It covers what the world's and bodies' own methods make: ``add_body``
-        and the builder, ``add_*`` on a body, and ``add_joint`` and the
-        ``add_*_joint`` methods. An object made otherwise -- by calling its
-        class, or a shape class's ``create`` -- is not reported, neither now
-        nor when it is destroyed. An exception from it reaches the caller once
-        everything made has been reported, and the objects stay made.
+        It covers what the world's, bodies' and fluid's own methods make:
+        ``add_body`` and the builder, ``add_*`` on a body, ``add_joint`` and
+        the ``add_*_joint`` methods, :meth:`create_fluid`,
+        :meth:`.Fluid.create_liquid` and :meth:`.Liquid.create_emitter`. An
+        object made otherwise -- by calling its class, or a shape class's
+        ``create`` -- is not reported, neither now nor when it is destroyed.
+        An exception from it reaches the caller once everything made has been
+        reported, and the objects stay made.
 
         Args:
-            obj: The new body, shape, chain segment, chain or joint.
+            obj: The new body, shape, chain segment, chain, joint, fluid,
+                liquid or emitter.
         """
 
     def object_destroyed(self, obj: _Made, cause: "Union[_Made, World]") -> None:
-        """Called with each body, shape, chain and joint as it is destroyed.
+        """Called with each body, shape, chain, joint, fluid, liquid and
+        emitter as it is destroyed.
 
         Does nothing; a subclass overrides it. Destroying one object can take
-        others with it -- a body its shapes, chains and joints, a chain its
-        segments, a mouse joint its proxy body, the world everything -- and
-        each is reported, children before parents, so a joint or shape can
-        still reach its body.
+        others with it -- a body its shapes, chains, joints and the emitters
+        on it, a chain its segments, a mouse joint its proxy body, a fluid its
+        liquids, a liquid its emitters, the world everything -- and each is
+        reported, children before parents, so a joint or shape can still
+        reach its body.
 
         Each runs before Box2D lets go of anything, so the object is still
         fully readable: its last position, a joint's last reaction force. It
@@ -1018,27 +1034,70 @@ class World(FixedAttributes):
             raise errors[0]
         return made
 
-    def _refuse_dying(self, *bodies: "Body") -> None:
-        """Raise rather than add to a body that is being destroyed.
+    def _refuse_dying(self, *parents: Any) -> None:
+        """Raise rather than add to a body, fluid or liquid being destroyed.
 
-        An :meth:`object_destroyed` override runs while the body is still
-        live, but Box2D is about to take everything on it down, and a shape or
-        joint added now would go without being reported or let go of.
+        An :meth:`object_destroyed` override runs while the parent is still
+        live, but Box2D is about to take everything on it down, and a shape,
+        joint, liquid or emitter added now would go without being reported or
+        let go of. A parent of None is skipped.
         """
-        for body in bodies:
-            if id(body) in self._dying:
-                raise RuntimeError("cannot add to a body while it is being destroyed")
+        for parent in parents:
+            if parent is not None and id(parent) in self._dying:
+                what = next(
+                    made.__name__.lower()
+                    for made in (Body, Fluid, Liquid)
+                    if isinstance(parent, made)
+                )
+                raise RuntimeError(
+                    f"cannot add to a {what} while it is being destroyed"
+                )
 
-    def _doomed(self, root: _Made) -> list:
+    def _emitters_by_body(self) -> "dict[int, list[Emitter]]":
+        """The emitters on a body, keyed by ``id`` of the body.
+
+        Box2D keeps no list of them: an emitter ends the next time anything
+        looks at it once its body is gone. So destroying a body reports the
+        emitters on it, found here from each emitter's def.
+        """
+        on: "dict[int, list[Emitter]]" = {}
+        fluid = self._fluid
+        if fluid is None or not fluid.is_valid:
+            return on
+        for liquid in fluid._liquids.values():
+            for emitter in liquid._emitters.values():
+                if not emitter.is_valid:
+                    continue
+                c_def = lib.b2Emitter_GetDef(emitter._emitter_id)
+                if c_def.bodyId.index1 == 0:
+                    continue
+                body = self._bodies.find(c_def.bodyId)
+                if body is not None:
+                    on.setdefault(id(body), []).append(emitter)
+        return on
+
+    def _doomed(
+        self,
+        root: _Made,
+        emitters_on: "Optional[dict[int, list[Emitter]]]" = None,
+    ) -> list:
         """What goes when ``root`` is destroyed, children before parents.
 
-        A body takes its joints, its chains and their segments, and its
-        shapes. A mouse joint takes its proxy body, which also means a dragged
-        body takes the drag's proxy. Each object is listed once, ``root``
-        included.
+        A body takes its joints, its chains and their segments, its shapes,
+        and the emitters on it. A mouse joint takes its proxy body, which also
+        means a dragged body takes the drag's proxy. A fluid takes its
+        liquids, and a liquid its emitters. Each object is listed once,
+        ``root`` included.
+
+        Args:
+            root: What is destroyed.
+            emitters_on: :meth:`_emitters_by_body`, when the caller already
+                has it; found here otherwise.
         """
         doomed = {}
         bodies_seen = set()
+        if emitters_on is None:
+            emitters_on = self._emitters_by_body() if isinstance(root, Body) else {}
 
         def add(obj):
             doomed.setdefault(id(obj), obj)
@@ -1055,6 +1114,8 @@ class World(FixedAttributes):
                 chain(attached)
             for shape in b._shapes:
                 add(shape)
+            for emitter in emitters_on.get(id(b), ()):
+                add(emitter)
             add(b)
 
         def joint(j):
@@ -1070,12 +1131,23 @@ class World(FixedAttributes):
                 add(segment)
             add(c)
 
+        def liquid(each):
+            for emitter in each._emitters.values():
+                add(emitter)
+            add(each)
+
         if isinstance(root, Body):
             body(root)
         elif isinstance(root, Joint):
             joint(root)
         elif isinstance(root, Chain):
             chain(root)
+        elif isinstance(root, Fluid):
+            for each in root._liquids.values():
+                liquid(each)
+            add(root)
+        elif isinstance(root, Liquid):
+            liquid(root)
         else:
             add(root)
         return list(doomed.values())
@@ -1165,6 +1237,16 @@ class World(FixedAttributes):
             del obj._joint_id
             if isinstance(obj, MouseJoint):
                 obj._proxy = None
+        elif isinstance(obj, Fluid):
+            if self._fluid is obj:
+                self._fluid = None
+            del obj._fluid_id
+        elif isinstance(obj, Liquid):
+            obj._fluid._liquids.remove(raw_id(obj, "_liquid_id"))
+            del obj._liquid_id
+        elif isinstance(obj, Emitter):
+            obj._liquid._emitters.remove(raw_id(obj, "_emitter_id"))
+            del obj._emitter_id
 
     def _track_body(self, body: "Body") -> None:
         """Hold a new body for as long as Box2D has it. Called by the Body."""
@@ -2110,7 +2192,8 @@ class World(FixedAttributes):
     def destroy(self) -> None:
         """Destroy the world.
 
-        Destroying a world also destroys every body, shape and joint in it.
+        Destroying a world also destroys every body, shape and joint in it,
+        and its fluid.
         Those objects raise :class:`.DestroyedError` if used afterwards. Each
         is reported to :meth:`object_destroyed` first, with the world as the
         cause.
@@ -2171,8 +2254,12 @@ class World(FixedAttributes):
     def _everything(self) -> list:
         """Every object in the world, children before parents, each once."""
         everything = {}
+        emitters_on = self._emitters_by_body()
         for body in self._bodies.values():
-            for obj in self._doomed(body):
+            for obj in self._doomed(body, emitters_on):
+                everything.setdefault(id(obj), obj)
+        if self._fluid is not None:
+            for obj in self._doomed(self._fluid):
                 everything.setdefault(id(obj), obj)
         return list(everything.values())
 
