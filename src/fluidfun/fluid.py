@@ -1149,10 +1149,42 @@ class Liquid(FixedAttributes):
 
         Raises:
             InvalidInputError: If ``cohesion`` is negative or not finite.
+            ValueError: If ``other`` is a liquid of another fluid.
         """
+        self._same_fluid(other)
         lib.b2Liquid_SetCohesionBetween(
             self._liquid_id, other._liquid_id, float(cohesion)
         )
+
+    def get_cohesion_between(self, other: "Liquid") -> float:
+        """The pull between this liquid and ``other``, as
+        :meth:`set_cohesion_between` last set it, in either order. Zero until
+        it is set; with itself, the liquid's own :attr:`LiquidDef.cohesion`.
+
+        Raises:
+            ValueError: If ``other`` is a liquid of another fluid.
+
+        Example:
+            >>> from fluidfun import World
+            >>> fluid = World().create_fluid()
+            >>> water, oil = fluid.create_liquid(), fluid.create_liquid()
+            >>> water.get_cohesion_between(oil)
+            0.0
+            >>> oil.set_cohesion_between(water, 0.01)
+            >>> water.get_cohesion_between(oil)
+            0.01
+        """
+        self._same_fluid(other)
+        return _short_values(
+            lib.b2Liquid_GetCohesionBetween(self._liquid_id, other._liquid_id)
+        )
+
+    def _same_fluid(self, other: "Liquid") -> None:
+        # Box2D only asserts this, which a release build leaves out: a liquid
+        # of another world would read as zero, and take no setting.
+        _ = other._liquid_id  # raises once the other liquid is gone
+        if other._fluid is not self._fluid:
+            raise ValueError("the two liquids belong to different fluids")
 
     # -- emitters -------------------------------------------------------------------
 
