@@ -225,14 +225,21 @@ def _preprocess_box2d_headers():
     return output.getvalue()
 
 
+#: Integer macros of fluidfun's headers that the binding reads from ``lib``.
+MACROS = ("B2_FLUIDFUN_VERSION",)
+
+
 def cdef_source():
     """Everything the extension declares to cffi: Box2D's public API, then the
     binding's bulk exports, whose header is plain declarations already."""
     text = strip_inline_definitions(_preprocess_box2d_headers())
     # Pragmas and the like are left by the preprocessor; cdef() wants none.
     fluidfun = "\n".join(line for line in text.splitlines() if not line.startswith("#"))
+    # Preprocessing leaves macros out, so the ones the binding reads are
+    # declared again; cffi takes each value from the compiled header.
+    macros = "".join(f"#define {name} ...\n" for name in MACROS)
     with open(os.path.join(BULK_DIR, "_bulk.h")) as header:
-        return fluidfun + "\n" + header.read()
+        return fluidfun + "\n" + macros + header.read()
 
 
 # --- the extension --------------------------------------------------------------

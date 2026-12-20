@@ -18,6 +18,12 @@ _version = lib.b2GetVersion()
 BOX2D_VERSION = (_version.major, _version.minor, _version.revision)
 del _version
 
+#: The version of fluidfun this binding was built against. It is Box2D's
+#: three numbers and then fluidfun's own, ``B2_FLUIDFUN_VERSION``, which
+#: starts again at 0 when Box2D's change. ``(3, 3, 0, 0)`` is the first
+#: fluidfun on Box2D 3.3.0.
+FLUIDFUN_VERSION = (*BOX2D_VERSION, int(lib.B2_FLUIDFUN_VERSION))
+
 #: Whether Box2D's AVX2 contact solver is in use. It is compiled in on x86 and
 #: chosen at runtime when the CPU supports it; otherwise SSE2 or NEON is used.
 HAS_AVX2 = bool(lib.b2IsAVX2Available())

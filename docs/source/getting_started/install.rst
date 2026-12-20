@@ -102,6 +102,15 @@ was never installed, it is ``"0+unknown"``:
     >>> fluidfun.BOX2D_VERSION
     (3, 3, 0)
 
+``fluidfun.FLUIDFUN_VERSION`` is the fluidfun it was built against: Box2D's
+three numbers, then fluidfun's own, which starts again at 0 when Box2D's
+change:
+
+.. code-block:: python
+
+    >>> fluidfun.FLUIDFUN_VERSION
+    (3, 3, 0, 0)
+
 Threads
 -------
 
