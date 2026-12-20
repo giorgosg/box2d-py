@@ -1,6 +1,7 @@
 """A world's fluid and its liquids: fluidfun's particle liquids."""
 
 import array
+import dataclasses
 import pathlib
 import re
 
@@ -256,6 +257,57 @@ def test_cohesion_between_liquids_is_checked(world):
     with pytest.raises(InvalidInputError) as info:
         water.set_cohesion_between(oil, -1)
     assert (info.value.field, info.value.value) == ("cohesion", -1.0)
+
+
+def test_cohesion_between_liquids_reads_back_in_either_order(world):
+    fluid = world.create_fluid()
+    water, oil = fluid.create_liquid(), fluid.create_liquid(LiquidDef.oil())
+    assert water.get_cohesion_between(oil) == 0.0
+    water.set_cohesion_between(oil, 0.015)
+    assert water.get_cohesion_between(oil) == 0.015
+    assert oil.get_cohesion_between(water) == 0.015
+    # A refused setting leaves the last one.
+    with pytest.raises(InvalidInputError):
+        oil.set_cohesion_between(water, -1)
+    assert water.get_cohesion_between(oil) == 0.015
+
+
+def test_cohesion_of_a_liquid_with_itself_is_its_own(world):
+    water = world.create_fluid().create_liquid(cohesion=0.04)
+    assert water.get_cohesion_between(water) == 0.04
+    water.set_def(dataclasses.replace(water.to_def(), cohesion=0.05))
+    assert water.get_cohesion_between(water) == 0.05
+
+
+def test_a_new_liquid_starts_apart_from_the_others(world):
+    fluid = world.create_fluid()
+    water, oil = fluid.create_liquid(), fluid.create_liquid()
+    water.set_cohesion_between(oil, 0.02)
+    oil.destroy()
+    # The new liquid takes the freed slot, and none of what oil had.
+    syrup = fluid.create_liquid()
+    assert syrup.get_cohesion_between(water) == 0.0
+
+
+def test_cohesion_between_liquids_of_two_worlds_is_refused(world):
+    water = world.create_fluid().create_liquid()
+    other_world = World()
+    elsewhere = other_world.create_fluid().create_liquid()
+    with pytest.raises(ValueError, match="different fluids"):
+        water.get_cohesion_between(elsewhere)
+    with pytest.raises(ValueError, match="different fluids"):
+        water.set_cohesion_between(elsewhere, 0.02)
+    other_world.destroy()
+
+
+def test_cohesion_with_a_destroyed_liquid_raises(world):
+    fluid = world.create_fluid()
+    water, oil = fluid.create_liquid(), fluid.create_liquid()
+    oil.destroy()
+    with pytest.raises(DestroyedError):
+        water.get_cohesion_between(oil)
+    with pytest.raises(DestroyedError):
+        oil.get_cohesion_between(water)
 
 
 @pytest.mark.parametrize(
