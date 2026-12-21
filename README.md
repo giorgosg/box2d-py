@@ -166,10 +166,11 @@ building and serving it.
 3.2.0rc1 is the first release of these bindings for Box2D v3.2, and a release
 candidate: the API may still change before 3.2.0.
 
-Built against fluidfun (`fluidfun.BOX2D_VERSION`), Box2D 3.3 with liquids
+Built against fluidfun (`fluidfun.FLUIDFUN_VERSION`), Box2D 3.3 with liquids
 added: the submodule in `box2d/` is pinned to a commit of
-[giorgosg/fluidfun](https://github.com/giorgosg/fluidfun)'s main branch, and
-its first three version numbers are those of the Box2D it is built on. The
+[giorgosg/fluidfun](https://github.com/giorgosg/fluidfun)'s main branch. Its
+first three version numbers are those of the Box2D it is built on
+(`fluidfun.BOX2D_VERSION`), and the fourth is fluidfun's own. The
 binding's own version is `fluidfun.__version__`.
 
 Bound and covered by tests on Linux, macOS and Windows for Python 3.12, 3.13

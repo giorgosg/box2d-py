@@ -104,6 +104,17 @@ def test_every_c_field_has_a_python_one():
         assert leaves(cname) == {field.c_name for field in cls.fields()}
 
 
+def test_fluidfun_version_is_box2ds_and_then_the_headers():
+    import fluidfun
+
+    found = re.search(
+        r"#define B2_FLUIDFUN_VERSION (\d+)", HEADER.read_text(encoding="utf-8")
+    )
+    assert found
+    assert fluidfun.FLUIDFUN_VERSION == (*fluidfun.BOX2D_VERSION, int(found[1]))
+    assert all(type(part) is int for part in fluidfun.FLUIDFUN_VERSION)
+
+
 def test_max_liquids_is_the_headers():
     found = re.search(
         r"#define B2_MAX_LIQUIDS (\d+)", HEADER.read_text(encoding="utf-8")

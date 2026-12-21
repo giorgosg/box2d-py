@@ -1,4 +1,11 @@
-from .world import World, HAS_THREADS, HAS_AVX2, BOX2D_VERSION, classes_with
+from .world import (
+    World,
+    HAS_THREADS,
+    HAS_AVX2,
+    BOX2D_VERSION,
+    FLUIDFUN_VERSION,
+    classes_with,
+)
 from .math import Vec2, Rot, Transform, AABB, Mat22, ScaledTransform
 from .body import Body, BodyBuilder
 from .dataclasses import BodyDef, BodyType
@@ -89,7 +96,8 @@ from ._checked import InvalidInputError
 from ._version import find_version as _find_version
 
 #: This binding's version, such as ``"3.2.0rc1"``: the installed fluidfun-python
-#: package's. Box2D's own version is BOX2D_VERSION.
+#: package's. Box2D's own version is BOX2D_VERSION, and fluidfun's
+#: FLUIDFUN_VERSION.
 __version__ = _find_version()
 del _find_version
 
@@ -100,6 +108,7 @@ __all__ = [
     "HAS_THREADS",
     "HAS_AVX2",
     "BOX2D_VERSION",
+    "FLUIDFUN_VERSION",
     # math
     "Vec2",
     "Rot",
