@@ -65,6 +65,7 @@ from .jointdef import (
     MouseJointDef,
 )
 from .lifetime import DestroyedError
+from .snapshot import Snapshot
 from .records import MOVE_RECORD, MoveFlags
 from ._checked import InvalidInputError
 from ._version import find_version as _find_version
@@ -77,6 +78,7 @@ del _find_version
 __all__ = [
     # world
     "World",
+    "Snapshot",
     "classes_with",
     "HAS_THREADS",
     "HAS_AVX2",

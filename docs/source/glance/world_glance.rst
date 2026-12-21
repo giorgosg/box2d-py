@@ -69,6 +69,15 @@ Body Management
 * ``world.bounds`` - The box containing every shape in the world
 * ``world.write_transforms(buffer, bodies=None)`` - Where every body is now, or the ones given, as ``write_moves`` records
 
+Snapshots
+^^^^^^^^^
+
+See :doc:`/guides/snapshots`.
+
+* ``world.snapshot()`` - Take a ``Snapshot`` of the whole simulation state
+* ``world.restore(snapshot)`` - Put this world back to it, with the same Python objects;
+  ``user_data`` and callbacks are left as they are
+
 Joint Creation
 ^^^^^^^^^^^^^^
 
