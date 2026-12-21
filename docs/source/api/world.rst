@@ -4,6 +4,12 @@ World Module
 .. automodule:: box2d.world
    :members:
 
+Snapshots
+---------
+
+.. automodule:: box2d.snapshot
+   :members:
+
 Events
 ------
 

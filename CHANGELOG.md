@@ -19,6 +19,10 @@ only the binding. See
   box and polygon definitions into chain loops, and
   `Counters.enqueue_count`. A world's thread pool now starts at its first
   step. `DEFAULTS_VERSION` is `3.3.0-1`.
+- `World.snapshot()` takes a snapshot of the simulation and
+  `World.restore(snapshot)` puts the same world back to it, exactly, with the
+  same Python objects: what was destroyed since is live again, and what was
+  made since is destroyed. `user_data` and callbacks are left as they are.
 - A world can make the application's own classes: `World(classes={Body:
   Ball})`, or `classes` on a World subclass, makes every body a `Ball`, and
   every object handed back is then one. `classes_with(mixin, Shape)` mixes
