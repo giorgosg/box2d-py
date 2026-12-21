@@ -4,7 +4,7 @@ import gc
 
 import pytest
 
-from box2d import Body, DestroyedError, MouseJoint, Snapshot, World
+from box2d import HAS_THREADS, Body, DestroyedError, MouseJoint, Snapshot, World
 
 DT = 1 / 60
 
@@ -81,6 +81,8 @@ def check_whole(world):
 
 @pytest.mark.parametrize("threads", [1, 4])
 def test_the_same_steps_again_give_the_same_states(threads):
+    if threads > 1 and not HAS_THREADS:
+        pytest.skip("this build has no threads")
     world = World(gravity=(0, -10), threads=threads)
     scene(world)
     run(world, 30)
