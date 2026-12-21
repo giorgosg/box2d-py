@@ -185,8 +185,9 @@ and 3.14, and in WebAssembly:
 - character movement, both kinematic (the mover queries and plane solver) and
   dynamic (the mover and pogo joints)
 - solver tuning, profiling counters and a deterministic state hash
+- world snapshots, restored into the world they were taken of
 
-Not bound yet: world snapshots, and recording and replay.
+Not bound yet: recording and replay.
 
 [CONTRIBUTING.md](https://github.com/giorgosg/box2d-py/blob/main/CONTRIBUTING.md) covers building from source, the tests and
 the project's conventions.
