@@ -83,6 +83,7 @@ from .shape import (
     Shape,
 )
 from .lifetime import IdRef, _IdTable, raw_id, is_live, new_liveness
+from .snapshot import Snapshot
 from ._fixed_attributes import FixedAttributes
 from .fluid import Emitter, Fluid, FluidDef, Liquid
 from dataclasses import dataclass, replace as _replace
@@ -960,6 +961,8 @@ class World(FixedAttributes):
         made: a body before the shapes added to it, a chain before its
         segments, a mouse joint's proxy body before the joint.
 
+        It is also called for an object :meth:`restore` brings back.
+
         It covers what the world's, bodies' and fluid's own methods make:
         ``add_body`` and the builder, ``add_*`` on a body, ``add_joint`` and
         the ``add_*_joint`` methods, :meth:`create_fluid`,
@@ -974,7 +977,9 @@ class World(FixedAttributes):
                 liquid or emitter.
         """
 
-    def object_destroyed(self, obj: _Made, cause: "Union[_Made, World]") -> None:
+    def object_destroyed(
+        self, obj: _Made, cause: "Union[_Made, World, Snapshot]"
+    ) -> None:
         """Called with each body, shape, chain, joint, fluid, liquid and
         emitter as it is destroyed.
 
@@ -999,7 +1004,8 @@ class World(FixedAttributes):
             obj: The object going.
             cause: The object whose ``destroy()`` started it, ``obj`` itself
                 when it was destroyed on its own, or the world. Comparing it
-                with the world is how to skip a whole world's teardown.
+                with the world is how to skip a whole world's teardown. It is
+                the :class:`.Snapshot` for what :meth:`restore` takes away.
         """
 
     def _make(
@@ -1158,7 +1164,9 @@ class World(FixedAttributes):
             add(root)
         return list(doomed.values())
 
-    def _report_destroyed(self, doomed: list, cause: "Union[_Made, World]") -> list:
+    def _report_destroyed(
+        self, doomed: list, cause: "Union[_Made, World, Snapshot]"
+    ) -> list:
         """Call :meth:`object_destroyed` for each that was reported made.
 
         Each is reported once: the mark comes off as it is reported.
@@ -1219,7 +1227,7 @@ class World(FixedAttributes):
         if errors:
             raise errors[0]
 
-    def _forget(self, obj: _Made, cause: "Union[_Made, World]") -> None:
+    def _forget(self, obj: _Made, cause: "Union[_Made, World, Snapshot]") -> None:
         """Let go of an object Box2D no longer has.
 
         Out of the world's table, out of its body's list when it went on its
@@ -2189,6 +2197,139 @@ class World(FixedAttributes):
             if joint is not None:
                 reports.append(JointEvent(joint=joint))
         return reports
+
+    def snapshot(self) -> Snapshot:
+        """Take a snapshot of the simulation, for :meth:`restore`.
+
+        It holds all of the state that decides what happens next, down to the
+        solver's impulses, so a world stepped on from a restored snapshot does
+        exactly what it did the first time, if given the same steps and
+        changes.
+
+        It holds the world's bodies, shapes, chains and joints as well, and
+        its fluid with every particle, but not what the application keeps on
+        them: see :meth:`restore`.
+
+        Raises:
+            RuntimeError: If called from a world callback during a step, or
+                while something is being destroyed.
+
+        Example:
+            >>> world = World()
+            >>> ball = world.new_body().dynamic().circle(1).build()
+            >>> start = world.snapshot()
+            >>> world.step(1/60)
+            >>> ball.destroy()
+            >>> world.restore(start)
+            >>> ball.position
+            Vec2(0.0, 0.0)
+        """
+        self._refuse_snapshot("take a snapshot")
+        return Snapshot(self)
+
+    def restore(self, snapshot: Snapshot) -> None:
+        """Put this world back to how it was when ``snapshot`` was taken.
+
+        The objects are the same ones: a body held since then is that body,
+        back where it was, and one destroyed since is live again. Anything
+        made since is destroyed. The world's own settings, such as
+        :attr:`gravity`, go back too.
+
+        What Box2D does not keep is left as it is now: ``user_data`` and the
+        attributes of the application's own classes, the world's callbacks and
+        mixers, and its threads. An application that wants its own state to go
+        back keeps a copy of it next to the snapshot.
+
+        :meth:`object_destroyed` is called for each object made since, with
+        the snapshot as the cause, and still readable. Once the world is back,
+        :meth:`object_created` is called for each that is live again; its
+        ``__init__`` is not run again. Objects live both then and now are not
+        reported, though they may have moved, and :meth:`get_body_events` does
+        not list them either: :meth:`write_transforms` reads where everything
+        is. There are no events until the next step.
+
+        A :class:`.Contact` kept from after the snapshot was taken should be
+        dropped, as Box2D may give its id to another contact.
+
+        Args:
+            snapshot: One this world's :meth:`snapshot` returned.
+
+        Raises:
+            ValueError: If the snapshot is of another world.
+            RuntimeError: If called from a world callback during a step, or
+                while something is being destroyed.
+        """
+        if not isinstance(snapshot, Snapshot):
+            raise TypeError(f"restore takes a Snapshot, not {type(snapshot).__name__}")
+        _ = self._world_id  # raises if the world is gone
+        if snapshot._world is not self:
+            raise ValueError("a snapshot can only be restored into its own world")
+        self._refuse_snapshot("restore a snapshot")
+
+        held = list(snapshot._objects())
+        kept = {id(obj) for obj in held}
+        going = []
+        # Putting them in order is slow, and a rewind mostly has none to order.
+        if any(id(obj) not in kept for obj in self._live_objects()):
+            going = [obj for obj in self._everything() if id(obj) not in kept]
+        dying = {id(obj) for obj in going}
+        self._dying |= dying
+        try:
+            errors = self._report_destroyed(going, snapshot)
+        finally:
+            self._dying -= dying
+
+        # Read again, as a report may have made or destroyed something -- the
+        # world itself included, which raises here.
+        world_id = self._world_id
+        now = self._live_objects()
+        if not lib.b2World_RestoreFromSnapshot(
+            world_id, snapshot._image, snapshot.size
+        ):
+            raise RuntimeError("Box2D refused the snapshot")
+        # Box2D hands out the same ids again from here, so whatever was made
+        # since has to let go of its own first, or it would come to name
+        # something else.
+        for obj in now:
+            if id(obj) not in kept:
+                self._forget(obj, snapshot)
+        snapshot._give_back()
+
+        live = {id(obj) for obj in now}
+        back = [obj for obj in held if id(obj) not in live]
+        back = [obj for obj in back if id(obj) in snapshot._reported]
+        # All marked before any is reported: a report may destroy another.
+        for obj in back:
+            obj._reported = True
+        for obj in back:
+            if not obj._reported:
+                continue
+            try:
+                self.object_created(obj)
+            except BaseException as error:  # noqa: B036 -- re-raised after
+                errors.append(error)
+        if errors:
+            raise errors[0]
+
+    def _live_objects(self) -> list:
+        """Every object in the world, each once, in no useful order."""
+        chains = [chain for body in self._bodies.values() for chain in body._chains]
+        tables = (self._bodies, self._shapes, self._joints)
+        live = [obj for table in tables for obj in table.values()] + chains
+        if self.fluid is not None:
+            live.append(self.fluid)
+            for liquid in self.fluid.liquids:
+                live += [liquid, *liquid.emitters]
+        return live
+
+    def _refuse_snapshot(self, action: str) -> None:
+        """Raise rather than take or restore a snapshot of a world mid-change."""
+        if self._locked:
+            raise RuntimeError(
+                f"cannot {action} during a world callback; do it after the step"
+            )
+        if self._dying:
+            raise RuntimeError(f"cannot {action} while something is being destroyed")
 
     @property
     def is_valid(self) -> bool:

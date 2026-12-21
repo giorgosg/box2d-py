@@ -38,6 +38,7 @@ WebAssembly under Pyodide. It installs as ``fluidfun-python`` and imports as
 
    guides/concepts
    guides/lifetime
+   guides/snapshots
    guides/own_classes
    guides/defs_as_data
    guides/events

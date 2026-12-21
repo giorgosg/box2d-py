@@ -4,6 +4,12 @@ World Module
 .. automodule:: fluidfun.world
    :members:
 
+Snapshots
+---------
+
+.. automodule:: fluidfun.snapshot
+   :members:
+
 Events
 ------
 
