@@ -58,7 +58,7 @@ def bulk_arities():
     """The same for the binding's own C, which declares no B2_API."""
     text = (PROJECT_ROOT / "src" / "fluidfun" / "_bulk.h").read_text()
     return {
-        name: len(params.split(","))
+        name: 0 if params.strip() == "void" else len(params.split(","))
         for name, params in re.findall(r"^\w+ (b2py_\w+)\(([^;]*?)\)\s*;", text, re.M)
     }
 
@@ -123,7 +123,11 @@ def test_headers_are_readable():
 
 
 def test_the_bindings_own_c_is_read_too():
-    assert bulk_arities() == {"b2py_WriteMoves": 3, "b2py_WriteTransforms": 4}
+    assert bulk_arities() == {
+        "b2py_HasThreads": 0,
+        "b2py_WriteMoves": 3,
+        "b2py_WriteTransforms": 4,
+    }
 
 
 def test_call_sites_are_found():

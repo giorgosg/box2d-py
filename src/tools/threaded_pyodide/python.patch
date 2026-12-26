@@ -1,0 +1,18 @@
+Refuse to start a Python thread in Emscripten, as a build without pthreads does.
+
+--- a/Python/thread_pthread.h
++++ b/Python/thread_pthread.h
+@@ -256,6 +256,13 @@
+     size_t      tss;
+ #endif
+ 
++#ifdef __EMSCRIPTEN__
++    // As without pthreads: "can't start new thread", which callers expect in
++    // Pyodide. Its core lives on the main thread, so Python cannot run on
++    // another. The threads are for compiled code that calls no Python.
++    return -1;
++#endif
++
+     if (!initialized)
+         PyThread_init_thread();
+ 

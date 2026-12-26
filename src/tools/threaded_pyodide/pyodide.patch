@@ -1,0 +1,24 @@
+diff --git a/Makefile b/Makefile
+index bd58be2..25bc641 100644
+--- a/Makefile
++++ b/Makefile
+@@ -60,9 +60,10 @@ src/core/pyodide_pre.gen.dat: src/js/generated/_pyodide.out.js src/core/pre.js s
+ 	echo '()<::>{' >> $@                       # zero argument argspec and start body
+ 	cat src/js/generated/_pyodide.out.js >> $@ # All of _pyodide.out.js is body
+ 	echo '}' >> $@                             # Close function body
++	echo 'if (ENVIRONMENT_IS_PTHREAD) { Module.API ||= {config: {}}; Module.preRun ||= []; }' >> $@
+ 	cat src/core/stack_switching/stack_switching.out.js >> $@
+ 	cat src/core/pre.js >> $@                  # Execute pre.js too
+-	echo "pyodide_js_init();" >> $@            # Then execute the function.
++	echo "if (!ENVIRONMENT_IS_PTHREAD) pyodide_js_init();" >> $@            # Then execute the function.
+ 
+ 
+ # Don't use ccache here because it does not support #embed properly.
+@@ -133,6 +134,7 @@ dist/pyodide.asm.js: \
+ 	# Hopefully we will remove this after emscripten fixes it, upstream issue
+ 	# emscripten-core/emscripten#16518
+ 	# Sed nonsense from https://stackoverflow.com/a/13383331
++	cp dist/pyodide.asm.js dist/pyodide.asm.full.js
+ 	$(SED) -i -n -e :a -e '1,7!{P;N;D;};N;ba' dist/pyodide.asm.js
+ 	echo "globalThis._createPyodideModule = _createPyodideModule;" >> dist/pyodide.asm.js
+ 

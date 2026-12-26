@@ -107,7 +107,9 @@ matching file uses Workers Static Assets.
 Four things are pinned to each other, and the failure when they disagree is a
 wheel that will not install or a runtime that will not start:
 
-1. the **xbuildenv** version (`pyodide xbuildenv install 0.29.4`),
+1. the **xbuildenv** version (`pyodide xbuildenv install 0.29.4`), here, in
+   `pyproject.toml`, and as `PYODIDE_VERSION` in
+   `src/tools/threaded_pyodide/build.sh`,
 2. the **host Python** it requires (3.13 for 0.29.4),
 3. the `pyodide.js` **CDN URL** in `index.html` (`v0.29.4`),
 4. the wheel's **ABI tag**, which follows from 1 (`pyemscripten_2025_0`).

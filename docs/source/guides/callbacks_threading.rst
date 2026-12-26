@@ -198,9 +198,9 @@ performance cores that share one L3 cache, and notes that efficiency cores and
 hyper-threading add little and can even slow it down.
 
 :data:`~fluidfun.world.HAS_THREADS` says whether this build can use threads at
-all. It is False under WebAssembly, where Box2D is built without them, and
-asking for more than one thread there raises :class:`RuntimeError`. So a
-program meant to run everywhere asks conditionally:
+all. It is False in the usual WebAssembly build, where Box2D is built without
+them, and asking for more than one thread there raises :class:`RuntimeError`.
+So a program meant to run everywhere asks conditionally:
 
 .. code-block:: python
 
@@ -209,9 +209,9 @@ program meant to run everywhere asks conditionally:
     threads = 4 if HAS_THREADS else 1
 
 :attr:`~fluidfun.world.World.threads` is fixed for the world's life.
-:attr:`~fluidfun.world.World.worker_count`, the number of pieces Box2D splits a
-step's work into, starts equal to it and can be changed, but the pool keeps
-the size it was made with.
+:attr:`~fluidfun.world.World.worker_count` starts equal to it and can be
+changed: Box2D stops the pool, and the next step starts one of the new size.
+At 1 there is no pool, and everything runs on the calling thread.
 
 Callbacks on worker threads
 ---------------------------
@@ -224,6 +224,14 @@ the next, though, so a callback that records what it sees records it in a
 different order each time, and one whose answer depends on what earlier calls
 saw is not deterministic. Taking the GIL also serialises the callbacks, so a
 step that calls many of them gains less from extra threads.
+
+A WebAssembly build with threads is the exception: there, Box2D's threads
+cannot call Python at all. A world with any of the five callbacks set and a
+``worker_count`` above one raises :class:`RuntimeError` when it is stepped,
+until ``worker_count`` is 1 or the callback is gone. Events, queries, ray casts
+and debug drawing are not affected, as they run on the thread that asks. The
+threads there are also a fixed number, started with Pyodide and shared by every
+world, and a step that would need more raises :class:`RuntimeError` too.
 
 Determinism
 -----------

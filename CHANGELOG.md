@@ -19,6 +19,12 @@ only the binding. See
   box and polygon definitions into chain loops, and
   `Counters.enqueue_count`. A world's thread pool now starts at its first
   step. `DEFAULTS_VERSION` is `3.3.0-1`.
+- Threads in WebAssembly, with a Pyodide built for them:
+  `src/tools/threaded_pyodide` builds it, and the wheel to match.
+  `HAS_THREADS` is now what the wheel was compiled with, and stays False in the
+  usual one. With threads there, a step that Box2D's threads could not take raises
+  `RuntimeError`: with a callback set that Box2D calls during the step, or
+  with more threads than Pyodide has.
 - `World.snapshot()` takes a snapshot of the simulation and
   `World.restore(snapshot)` puts the same world back to it, exactly, with the
   same Python objects: what was destroyed since is live again, and what was

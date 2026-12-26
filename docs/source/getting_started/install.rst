@@ -116,8 +116,10 @@ Threads
 
 ``fluidfun.HAS_THREADS`` says whether a world can step on more than one thread.
 Box2D brings its own thread pool, so it is True everywhere but WebAssembly,
-where the browser runtime has no threads and Box2D is built without them.
-There, ``World(threads=2)`` raises :class:`RuntimeError`.
+where threads take a wheel and a Pyodide that are both built with them, and the
+usual ones are not. The project's ``src/tools/threaded_pyodide`` builds both.
+Without them, ``World(threads=2)`` raises
+:class:`RuntimeError`.
 
 .. code-block:: python
 

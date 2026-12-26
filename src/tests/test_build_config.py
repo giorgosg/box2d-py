@@ -31,9 +31,8 @@ def load_build_module(environment):
     The decisions are module-level constants, so the module has to be
     reimported rather than reloaded with the old values still bound.
     """
-    saved = {
-        key: os.environ.get(key) for key in ("BOX2D_PY_EMSCRIPTEN", "PYODIDE", "CC")
-    }
+    keys = ("BOX2D_PY_EMSCRIPTEN", "EMCC_CFLAGS", "PYODIDE", "CC")
+    saved = {key: os.environ.get(key) for key in keys}
     for key in saved:
         os.environ.pop(key, None)
     os.environ.update(environment)
@@ -98,6 +97,16 @@ def test_a_webassembly_build_links_no_threads():
     """Box2D is built without threads there, so pthread is not wanted."""
     config = load_build_module({"BOX2D_PY_EMSCRIPTEN": "1"}).link_config()
     assert config["libraries"] == ["fluidfun"]
+
+
+def test_a_threaded_webassembly_build_is_kept_apart():
+    """Objects built with and without -pthread cannot be linked together."""
+    plain = load_build_module({"BOX2D_PY_EMSCRIPTEN": "1"})
+    threaded = load_build_module(
+        {"BOX2D_PY_EMSCRIPTEN": "1", "EMCC_CFLAGS": "-pthread"}
+    )
+    assert (plain.WASM_THREADS, threaded.WASM_THREADS) == (False, True)
+    assert plain.LIBRARY_DIR != threaded.LIBRARY_DIR
 
 
 def test_the_declarations_are_box2ds_api():

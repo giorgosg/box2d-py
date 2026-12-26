@@ -3,6 +3,7 @@ import faulthandler
 
 faulthandler.enable()
 import os
+import sys
 import time
 
 import pytest
@@ -518,7 +519,7 @@ def test_each_world_owns_its_threads():
 
 @needs_threads
 def test_the_split_can_change_after_creation():
-    """worker_count changes how a step is split, not the pool's size."""
+    """worker_count can change between steps, up and down."""
     world = World(threads=4)
     pile(world)
     for count in (2, 8, 1, 4):
@@ -532,6 +533,109 @@ def test_the_split_can_change_after_creation():
 def test_threads_says_what_the_world_was_made_with_whatever_the_split():
     world = World()
     assert world.threads == 1
+    world.destroy()
+
+
+@needs_threads
+@pytest.mark.skipif(
+    not os.path.isdir("/proc/self/task"), reason="counts threads in /proc"
+)
+def test_one_worker_leaves_no_threads():
+    """What stepping with a callback in WebAssembly relies on: Box2D stops its
+    pool when worker_count changes, and with one worker starts no other."""
+    before = len(os.listdir("/proc/self/task"))
+    world = World(threads=4)
+    world.step(1 / 60)
+    assert os_thread_count_settles_at(before + 3)
+    world.worker_count = 1
+    world.step(1 / 60)
+    assert os_thread_count_settles_at(before)
+    world.worker_count = 3
+    world.step(1 / 60)
+    assert os_thread_count_settles_at(before + 2)
+    world.destroy()
+
+
+STEP_CALLBACKS = {
+    "custom_filter": lambda a, b: True,
+    "pre_solve": lambda a, b, manifold: None,
+    "pre_continuous": lambda a, b, point, normal: True,
+    "friction_mixer": lambda a, ma, b, mb: a,
+    "restitution_mixer": lambda a, ma, b, mb: a,
+}
+
+
+@needs_threads
+@pytest.mark.parametrize("name", STEP_CALLBACKS)
+def test_a_callback_and_threads_that_cannot_call_python(name, monkeypatch):
+    """As in WebAssembly, where going ahead ends the runtime."""
+    monkeypatch.setattr("fluidfun.world._WASM_THREADS", True)
+    monkeypatch.setattr("fluidfun.world._free_wasm_threads", lambda: 8)
+    world = World(threads=2)
+    body = world.new_body().dynamic().box(1, 1).build()
+    world.step(1 / 60)
+    setattr(world, name, STEP_CALLBACKS[name])
+    height = body.position.y
+    with pytest.raises(RuntimeError, match=rf"{name}.*worker_count = 1"):
+        world.step(1 / 60)
+    assert body.position.y == height, "the step was taken all the same"
+
+    world.worker_count = 1
+    world.step(1 / 60)
+    world.worker_count = 2
+    setattr(world, name, None)
+    world.step(1 / 60)
+    world.destroy()
+
+
+@needs_threads
+def test_more_threads_than_webassembly_has_free(monkeypatch):
+    """Going ahead hangs the page: a browser starts no thread meanwhile."""
+    free = 2
+    monkeypatch.setattr("fluidfun.world._WASM_THREADS", True)
+    monkeypatch.setattr("fluidfun.world._free_wasm_threads", lambda: free)
+    world = World(threads=4)
+    with pytest.raises(RuntimeError, match="worker_count to 3 or less"):
+        world.step(1 / 60)
+    world.worker_count = 3
+    world.step(1 / 60)
+    free = 0
+    world.step(1 / 60)  # On the threads it has.
+    world.worker_count = 2
+    with pytest.raises(RuntimeError, match="worker_count to 1 or less"):
+        world.step(1 / 60)
+    world.destroy()
+
+
+@pytest.mark.skipif(
+    not (HAS_THREADS and sys.platform == "emscripten"),
+    reason="needs WebAssembly with threads",
+)
+def test_webassembly_refuses_before_box2d_would_hang_or_crash():
+    """The two above, with nothing patched: the runtime is still there after."""
+    world = World(threads=32)
+    pile(world)
+    with pytest.raises(RuntimeError, match="cannot step on 32 threads"):
+        world.step(1 / 60)
+    world.worker_count = 4
+    world.step(1 / 60)
+    world.friction_mixer = STEP_CALLBACKS["friction_mixer"]
+    with pytest.raises(RuntimeError, match="friction_mixer"):
+        world.step(1 / 60)
+    world.worker_count = 1
+    for _ in range(60):
+        world.step(1 / 60)
+    world.destroy()
+
+
+@needs_threads
+def test_callbacks_and_threads_go_together_elsewhere():
+    if sys.platform == "emscripten":
+        pytest.skip("not in WebAssembly")
+    world = World(threads=2)
+    for name, function in STEP_CALLBACKS.items():
+        setattr(world, name, function)
+    world.step(1 / 60)
     world.destroy()
 
 
