@@ -11,7 +11,8 @@
 #     WORK/wheels/   cffi's wheel
 #
 # It takes about 10 minutes on 8 cores, and 4 GB. It needs Python 3.13 with its
-# headers, node, and: autoconf automake libtool pkg-config patch wget xxd shasum
+# headers, node, shasum, and Debian's autoconf automake libtool libltdl-dev
+# pkg-config patch wget xxd, or the like of them.
 set -euo pipefail
 
 # The release that pyproject.toml builds the usual wheel for.

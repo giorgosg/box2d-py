@@ -165,7 +165,7 @@ jobs:
         if: steps.pyodide.outputs.cache-hit != 'true'
         run: |
           sudo apt-get update
-          sudo apt-get install -y autoconf automake libtool pkg-config patch wget xxd libdigest-sha-perl texinfo
+          sudo apt-get install -y autoconf automake libtool pkg-config libltdl-dev patch wget xxd libdigest-sha-perl texinfo
           src/tools/threaded_pyodide/build.sh "$WORK"
 
       - name: Install pyodide-build
