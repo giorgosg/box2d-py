@@ -28,6 +28,7 @@ without copying.
 
 import array
 import dataclasses
+import math
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Optional, Union
 
@@ -78,12 +79,15 @@ MAX_EMITTERS: int = 32
 #: the place the region calls act on.
 Region = Union[AABB, Shape, ShapeProxy]
 
-#: Every particle a region holds, for ``max_count``.
-_ALL = 2**31 - 1
+#: All the liquid a region holds, for ``max_area``: C's ``FLT_MAX``.
+_ALL = 3.4028234663852886e38
 
 _default_fluid_def = lib.b2DefaultFluidDef()
 _default_liquid_def = lib.b2DefaultLiquidDef()
 _default_tuning = _short_values(_default_liquid_def.tuning)
+
+#: An angle of friction, from flat to below a right angle.
+_BELOW_UPRIGHT = (0.0, math.pi / 2)
 
 
 # -- definitions ---------------------------------------------------------------------
@@ -129,6 +133,15 @@ class FluidDef(DefData):
             liquids do not. Above zero.
         adaptive_full_box: How full a box has to be, compared with liquid at
             rest, to count as full. Above zero.
+        adaptive_steps: Steps from one change of the particles' sizes to the
+            next, at least 1. With 2, one step measures the liquid and the
+            other changes sizes, so the two cost about the same. With several
+            short steps a frame, make it larger.
+        search_sub_steps: Substeps from one search for the particles'
+            neighbours to the next, within a step, at least 1. At 1 every
+            substep searches, which takes about a quarter more time. Every
+            substep does with springs, sand or thick liquid, whatever this
+            says.
         capacity: How many particles the fluid makes room for at the start,
             over all its liquids. It doubles as needed, up to
             ``max_capacity``.
@@ -141,6 +154,8 @@ class FluidDef(DefData):
     particle_spacing: float = _short_values(_default_fluid_def.particleSpacing)
     adaptive_depth: float = _short_values(_default_fluid_def.adaptiveDepth)
     adaptive_full_box: float = _short_values(_default_fluid_def.adaptiveFullBox)
+    adaptive_steps: int = _short_values(_default_fluid_def.adaptiveSteps)
+    search_sub_steps: int = _short_values(_default_fluid_def.searchSubSteps)
     capacity: int = _short_values(_default_fluid_def.capacity)
     max_capacity: int = _short_values(_default_fluid_def.maxCapacity)
     enable_sleep: bool = _short_values(_default_fluid_def.enableSleep)
@@ -150,6 +165,8 @@ class FluidDef(DefData):
         "particle_spacing": _f("float", "m", NON_NEGATIVE, c="particleSpacing"),
         "adaptive_depth": _f("float", "m", NON_NEGATIVE, c="adaptiveDepth"),
         "adaptive_full_box": _f("float", range=NON_NEGATIVE, c="adaptiveFullBox"),
+        "adaptive_steps": _f("int", c="adaptiveSteps"),
+        "search_sub_steps": _f("int", c="searchSubSteps"),
         "capacity": _f("int", c="capacity"),
         "max_capacity": _f("int", c="maxCapacity"),
         "enable_sleep": _f("bool", c="enableSleep"),
@@ -169,6 +186,7 @@ _PRESETS = {
     "slime": lib.b2MakeSlimeDef,
     "jelly": lib.b2MakeJellyDef,
     "dough": lib.b2MakeDoughDef,
+    "sand": lib.b2MakeSandDef,
 }
 
 
@@ -177,8 +195,8 @@ class LiquidDef(DefData):
     """One liquid's settings, fluidfun's ``b2LiquidDef``.
 
     ``LiquidDef()`` is water, fluidfun's default; :meth:`oil`, :meth:`honey`,
-    :meth:`mercury`, :meth:`slime`, :meth:`jelly` and :meth:`dough` are its
-    presets. The solver's settings, which fluidfun keeps in a ``tuning``
+    :meth:`mercury`, :meth:`slime`, :meth:`jelly`, :meth:`dough` and
+    :meth:`sand` are its presets. The solver's settings, which fluidfun keeps in a ``tuning``
     structure of their own, are fields here like the rest, from ``stiffness``
     on.
 
@@ -186,7 +204,13 @@ class LiquidDef(DefData):
         density: Mass per unit area of the liquid at rest, to compare with a
             shape's density: a body lighter than this floats. Above zero.
         viscosity: How strongly neighbours closing on each other are slowed,
-            in proportion to their closing speed.
+            in proportion to their closing speed. It takes the bounce out of
+            a splash but does not make a liquid thick.
+        kinematic_viscosity: How thick the liquid is, in m²/s: neighbours
+            drag on each other however they move, and on the shapes beside
+            them. 0.1 is a thin syrup and 1 is honey. Zero turns it off. The
+            liquid's step takes about twice as long with it, and it wants
+            uniform sizes, an ``adaptive_ratio`` of 1.
         cohesion: Pull between neighbours of this liquid more than one
             spacing apart, and a push closer in. Between two liquids it is
             :meth:`Liquid.set_cohesion_between`.
@@ -194,7 +218,19 @@ class LiquidDef(DefData):
             :attr:`~fluidfun.shape.Shape.liquid_adhesion`. Zero turns it off.
         friction: Share of a particle's sliding speed along a shape lost each
             substep it touches it, from 0, free slip, to 1, no slip; above
-            0.98 is not supported.
+            0.98 is not supported. With a ``friction_angle`` it is Coulomb's
+            coefficient instead.
+        friction_angle: The angle of internal friction, in radians, which
+            makes the liquid sand: it holds a slope up to about this steep.
+            Zero is a liquid, dry sand about 0.6. Below a right angle.
+        porosity: How much liquid a particle of sand can take in, as a share
+            of its own area, from 0 to 1. :meth:`Liquid.set_soaking` says
+            which liquids soak into it. With it, ``cohesion`` is that of damp
+            sand, and dry or soaked sand has less.
+        soaked_friction_angle: The ``friction_angle`` of sand with
+            ``porosity`` once it is soaked, in radians.
+        wetness: How full new particles of sand with ``porosity`` are, from
+            0, dry, to 1, soaked. Damp sand, which holds best, is 0.4.
         gravity_scale: Scale on the world's gravity for this liquid. Zero
             makes it weightless.
         spring_stiffness: Springs between neighbouring particles, which make
@@ -231,16 +267,27 @@ class LiquidDef(DefData):
         adaptive_limit: A particle splits above this many times its target
             mass, and merges below one over it. Above 1.
         adaptive_rate: Most mass a particle passes to its neighbours per
-            second, as a fraction of its target.
+            second, as a fraction of its target. The more one change of sizes
+            may move, the coarser the liquid settles.
         spawn_spacing: How far apart a spawn lays its particles, and an
             emitter its rows, in units of the solver's lattice. Above zero.
+        shear_stiffness: How fast shear stress builds up in a liquid with a
+            ``friction_angle``. Too low, a pile sags before it holds; too
+            high, it shakes.
     """
 
     density: float = _short_values(_default_liquid_def.density)
     viscosity: float = _short_values(_default_liquid_def.viscosity)
+    kinematic_viscosity: float = _short_values(_default_liquid_def.kinematicViscosity)
     cohesion: float = _short_values(_default_liquid_def.cohesion)
     adhesion: float = _short_values(_default_liquid_def.adhesion)
     friction: float = _short_values(_default_liquid_def.friction)
+    friction_angle: float = _short_values(_default_liquid_def.frictionAngle)
+    porosity: float = _short_values(_default_liquid_def.porosity)
+    soaked_friction_angle: float = _short_values(
+        _default_liquid_def.soakedFrictionAngle
+    )
+    wetness: float = _short_values(_default_liquid_def.wetness)
     gravity_scale: float = _short_values(_default_liquid_def.gravityScale)
     spring_stiffness: float = _short_values(_default_liquid_def.springStiffness)
     plasticity: float = _short_values(_default_liquid_def.plasticity)
@@ -262,14 +309,24 @@ class LiquidDef(DefData):
     adaptive_limit: float = _short_values(_default_tuning.adaptiveLimit)
     adaptive_rate: float = _short_values(_default_tuning.adaptiveRate)
     spawn_spacing: float = _short_values(_default_tuning.spawnSpacing)
+    shear_stiffness: float = _short_values(_default_tuning.shearStiffness)
 
     _c_struct = "b2LiquidDef"
     _table = {
         "density": _f("float", "kg/m²", NON_NEGATIVE, c="density"),
         "viscosity": _f("float", range=NON_NEGATIVE, c="viscosity"),
+        "kinematic_viscosity": _f(
+            "float", "m²/s", NON_NEGATIVE, c="kinematicViscosity"
+        ),
         "cohesion": _f("float", range=NON_NEGATIVE, c="cohesion"),
         "adhesion": _f("float", range=NON_NEGATIVE, c="adhesion"),
         "friction": _f("float", range=(0.0, 1.0), c="friction"),
+        "friction_angle": _f("float", "rad", _BELOW_UPRIGHT, c="frictionAngle"),
+        "porosity": _f("float", range=(0.0, 1.0), c="porosity"),
+        "soaked_friction_angle": _f(
+            "float", "rad", _BELOW_UPRIGHT, c="soakedFrictionAngle"
+        ),
+        "wetness": _f("float", range=(0.0, 1.0), c="wetness"),
         "gravity_scale": _f("float", c="gravityScale"),
         "spring_stiffness": _f("float", "1/s²", NON_NEGATIVE, c="springStiffness"),
         "plasticity": _f("float", "1/s", NON_NEGATIVE, c="plasticity"),
@@ -297,6 +354,7 @@ class LiquidDef(DefData):
         ),
         "adaptive_rate": _f("float", "1/s", NON_NEGATIVE, c="tuning.adaptiveRate"),
         "spawn_spacing": _f("float", range=NON_NEGATIVE, c="tuning.spawnSpacing"),
+        "shear_stiffness": _f("float", range=NON_NEGATIVE, c="tuning.shearStiffness"),
     }
 
     @property
@@ -316,7 +374,9 @@ class LiquidDef(DefData):
 
     @classmethod
     def honey(cls) -> "LiquidDef":
-        """Heavier than water, thick and slow, and it clings to itself."""
+        """Heavier than water, thick and slow: it pours as one thread, folds
+        where it lands and then levels out slowly. Its sizes are uniform, so
+        a large pool of it costs more than one of water."""
         return cls.from_b2LiquidDef(_PRESETS["honey"]())
 
     @classmethod
@@ -338,6 +398,12 @@ class LiquidDef(DefData):
     def dough(cls) -> "LiquidDef":
         """Gives way when pushed and keeps its new shape."""
         return cls.from_b2LiquidDef(_PRESETS["dough"]())
+
+    @classmethod
+    def sand(cls) -> "LiquidDef":
+        """Dry sand: it piles up, carries bodies heavier than itself and flows
+        when tipped. A ``cohesion`` of 0.1 makes it damp."""
+        return cls.from_b2LiquidDef(_PRESETS["sand"]())
 
 
 _default_emitter_def = lib.b2DefaultEmitterDef()
@@ -363,6 +429,10 @@ class EmitterDef(DefData):
             flow is that speed times the mouth's length.
         enabled: An emitter not enabled adds nothing and keeps its place in
             the stream.
+        area: The liquid it has left to pour, as area at rest in m². It falls
+            as the emitter pours, which stops when less than a particle is
+            left. The default, C's ``FLT_MAX``, never runs out. See
+            :attr:`Emitter.area` for a pump.
     """
 
     body: Optional[Body] = None
@@ -370,6 +440,7 @@ class EmitterDef(DefData):
     point2: VectorLike = Vec2.from_b2Vec2(_default_emitter_def.point2)
     velocity: VectorLike = Vec2.from_b2Vec2(_default_emitter_def.velocity)
     enabled: bool = _default_emitter_def.enabled
+    area: float = _short_values(_default_emitter_def.area)
 
     _c_struct = "b2EmitterDef"
     _table = {
@@ -378,6 +449,7 @@ class EmitterDef(DefData):
         "point2": _f("vec2", "m", c="point2"),
         "velocity": _f("vec2", "m/s", c="velocity"),
         "enabled": _f("bool", c="enabled"),
+        "area": _f("float", "m²", NON_NEGATIVE, c="area"),
     }
 
     def __post_init__(self) -> None:
@@ -395,6 +467,7 @@ class EmitterDef(DefData):
         emitter_def.point2 = _pos(self.point2)
         emitter_def.velocity = _vec(self.velocity)
         emitter_def.enabled = bool(self.enabled)
+        emitter_def.area = float(self.area)
         return emitter_def
 
 
@@ -415,7 +488,8 @@ class FluidParticles:
     :meth:`Fluid.read_particles`.
 
     Each array holds one value per particle, at the same index in every
-    array, except ``positions``, which holds two: x and y, in turn. Particles
+    array, except ``positions``, which holds two: x and y, in turn, and
+    ``wetness``, which is empty in a fluid without sand. Particles
     change order every step, so an index names a particle only in one read;
     ``ids`` follow a particle across steps.
 
@@ -439,6 +513,11 @@ class FluidParticles:
             for as long as the particle lasts.
         asleep: Nonzero for each particle that is asleep, which holds still
             and reads a velocity of zero.
+        wetness: How wet each particle is, from 0 to 1. For sand with
+            :attr:`LiquidDef.porosity` it is how full it is; for liquid
+            soaking into sand, how much of the particle has gone, which its
+            size does not show. Empty while no liquid of the fluid has been
+            sand.
         rest_density: Kernel density of liquid at rest.
     """
 
@@ -461,6 +540,9 @@ class FluidParticles:
         default_factory=lambda: _empty(_INT_CODES[ffi.sizeof("int")])
     )
     asleep: "array.array[int]" = dataclasses.field(default_factory=lambda: _empty("B"))
+    wetness: "array.array[float]" = dataclasses.field(
+        default_factory=lambda: _empty("f")
+    )
     rest_density: float = 0.0
 
     def position(self, index: int) -> Vec2:
@@ -487,6 +569,7 @@ _PARTICLE_ARRAYS = (
     ("densities", "densities", 1),
     ("ids", "ids", 1),
     ("asleep", "asleep", 1),
+    ("wetness", "wetness", 1),
 )
 
 #: The arrays read_particles can be asked for.
@@ -538,14 +621,16 @@ class FluidBodyEvent:
 
 @dataclass
 class FluidSensorEvent:
-    """A sensor shape began to hold liquid (``begin``) or holds none after
-    the last step.
+    """A sensor shape began to hold a liquid (``begin``) or holds none of it
+    after the last step. Each liquid begins and ends by itself.
 
-    ``sensor`` is None once the shape has been destroyed, which also ends it.
+    ``sensor`` is None once the shape has been destroyed, and ``liquid`` once
+    the liquid has, either of which also ends it.
     """
 
     sensor: Optional["Shape"]
     begin: bool
+    liquid: Optional["Liquid"] = None
 
 
 @dataclass
@@ -586,9 +671,9 @@ class FluidProfile:
         density: Density relaxation and viscosity.
         collide: Collision with shapes and the velocity update.
         sleep: Deciding what sleeps and wakes.
-        sizes: After the substeps, changing sizes.
-        measure: The part of ``sizes`` spent measuring depth, flow and
-            distance to bodies.
+        sizes: Measuring the liquid and changing sizes, zero in steps that do
+            neither (:attr:`FluidDef.adaptive_steps`).
+        measure: The part of ``sizes`` spent measuring depth and flow.
         total: The fluid's whole step.
         size_changes: Splits, merges and mass shares at the end of the step.
     """
@@ -717,6 +802,20 @@ class Fluid(FixedAttributes):
         ":attr:`FluidDef.adaptive_full_box`. Takes effect at the next step.",
     )
 
+    adaptive_steps: B2Accessor[int, int] = b2_int(
+        lib.b2Fluid_GetAdaptiveSteps,
+        lib.b2Fluid_SetAdaptiveSteps,
+        doc="Steps from one change of the particles' sizes to the next, as "
+        ":attr:`FluidDef.adaptive_steps`. Takes effect at the next step.",
+    )
+
+    search_sub_steps: B2Accessor[int, int] = b2_int(
+        lib.b2Fluid_GetSearchSubSteps,
+        lib.b2Fluid_SetSearchSubSteps,
+        doc="Substeps from one search for neighbours to the next, as "
+        ":attr:`FluidDef.search_sub_steps`. Takes effect at the next step.",
+    )
+
     enable_sleep: B2Accessor[bool, bool] = b2_bool(
         lib.b2Fluid_IsSleepEnabled,
         lib.b2Fluid_EnableSleep,
@@ -752,6 +851,14 @@ class Fluid(FixedAttributes):
         doc="How many liquids the fluid holds.",
     )
 
+    change_count: B2Accessor[int, int] = b2_int(
+        lib.b2Fluid_GetChangeCount,
+        doc="A number that goes up whenever a particle may have moved, changed "
+        "size or wetness, come or gone, and stays the same while all the liquid "
+        "sleeps. While it is what it was, what was last read or drawn still "
+        "holds. Compare it only with others of the same world.",
+    )
+
     @property
     def liquids(self) -> list["Liquid"]:
         """The fluid's liquids, in the order they were made."""
@@ -762,6 +869,11 @@ class Fluid(FixedAttributes):
         self, liquid_def: Optional[LiquidDef] = None, **fields: Any
     ) -> "Liquid":
         """Add a liquid. The fluid starts with none.
+
+        This wakes all the fluid's liquid, as do destroying a liquid and
+        changing its settings. In a large world that is mostly asleep, make
+        every liquid at the start: one without particles costs next to
+        nothing.
 
         Args:
             liquid_def: Its settings; water when not given.
@@ -843,7 +955,9 @@ class Fluid(FixedAttributes):
         result.rest_density = particles.restDensity
         for name, c_name, per in _PARTICLE_ARRAYS:
             target = getattr(result, name)
-            if name not in wanted or count == 0:
+            source = getattr(particles, c_name)
+            # Null for what no liquid of the fluid has had, as wetness.
+            if name not in wanted or count == 0 or source == ffi.NULL:
                 del target[:]
                 continue
             length = count * per
@@ -851,14 +965,13 @@ class Fluid(FixedAttributes):
                 del target[length:]
             elif len(target) < length:
                 target.frombytes(bytes(target.itemsize * (length - len(target))))
-            source = getattr(particles, c_name)
             ffi.memmove(ffi.from_buffer(target), source, length * target.itemsize)
         return result
 
     # -- acting on a region ------------------------------------------------------
     #
     # Each acts once, between steps, on the particles whose centres are in the
-    # region, of one liquid or of all of them, and returns how many it acted
+    # region, of one liquid or of all of them, and returns how much it acted
     # on. There is no lasting force: a fan or a current is a call made before
     # every step, often on a sensor shape.
 
@@ -866,28 +979,41 @@ class Fluid(FixedAttributes):
         self,
         region: Region,
         liquid: Optional["Liquid"] = None,
-        max_count: Optional[int] = None,
-    ) -> int:
+        max_area: Optional[float] = None,
+    ) -> FluidAmount:
         """Remove the particles inside ``region``.
 
-        A drain is a sensor shape emptied every step; with ``max_count`` it
-        is a pump with a steady flow. When there are more than ``max_count``,
-        the first in the fluid's own order go: row by row up the y axis.
+        A drain is a sensor shape emptied before every step. When there is
+        more than ``max_area``, the first in the fluid's own order go, row by
+        row up the y axis, up to the first particle that would take it past.
+        Particles get coarser with depth, so a small ``max_area`` may take
+        nothing: to drain at a rate, carry what was not taken over to the
+        next step::
+
+            owed += rate * dt
+            owed -= fluid.remove(drain, max_area=owed).area
+
+        For a pump, which puts back what it takes, see :attr:`Emitter.area`.
 
         Args:
             region: An :class:`.AABB`, a :class:`.Shape` (wherever it is
                 now; a circle, capsule or polygon, which may be a sensor) or
                 a :class:`.ShapeProxy` in world coordinates.
             liquid: Only this liquid's particles; every liquid's when None.
-            max_count: At most this many; all of them when None.
+            max_area: At most this much liquid, as area at rest in square
+                metres, and none at zero or below; all of it when None.
 
         Returns:
-            int: How many went. The others keep their ids.
+            FluidAmount: What went. The others keep their ids.
+
+        Raises:
+            InvalidInputError: If ``max_area`` is not finite.
         """
-        count = _ALL if max_count is None else int(max_count)
-        return lib.b2Fluid_Remove(
-            self._fluid_id, _liquid_id(liquid), _region(region), count
+        most = _ALL if max_area is None else float(max_area)
+        removed = lib.b2Fluid_Remove(
+            self._fluid_id, _liquid_id(liquid), _region(region), most
         )
+        return FluidAmount(removed.count, removed.area, removed.mass)
 
     def accelerate(
         self,
@@ -1005,9 +1131,9 @@ class Fluid(FixedAttributes):
         began or stopped holding any, in the last step.
 
         A body comes into liquid once liquid is within reach of it. A sensor
-        holds liquid when a particle's centre is inside its outline, of a
-        liquid it would collide with were it not a sensor; unlike a body it
-        has no delay, so one drop passing through begins and ends it.
+        holds a liquid when a particle's centre is inside its outline, of a
+        liquid it would collide with were it not a sensor. Each liquid begins
+        and ends by itself, and one drop passing through does both.
         """
         events = lib.b2Fluid_GetEvents(self._fluid_id)
         world = self.world
@@ -1024,24 +1150,33 @@ class Fluid(FixedAttributes):
                 for event in events.bodyEndEvents[0 : events.bodyEndCount]
             ],
             sensor_begin=[
-                FluidSensorEvent(shape(event.sensorShapeId), True)
+                FluidSensorEvent(
+                    shape(event.sensorShapeId), True, liquid(event.liquidId)
+                )
                 for event in events.sensorBeginEvents[0 : events.sensorBeginCount]
             ],
             sensor_end=[
-                FluidSensorEvent(shape(event.sensorShapeId), False)
+                FluidSensorEvent(
+                    shape(event.sensorShapeId), False, liquid(event.liquidId)
+                )
                 for event in events.sensorEndEvents[0 : events.sensorEndCount]
             ],
         )
 
-    def get_sensor_area(self, sensor: Shape) -> float:
+    def get_sensor_area(
+        self, sensor: Shape, liquid: Optional["Liquid"] = None
+    ) -> float:
         """How much liquid the sensor shape ``sensor`` held after the last
-        step, as the area it fills at rest, in square metres.
+        step, as the area it fills at rest, in square metres: of one liquid,
+        or of all of them.
 
         Zero for a shape that is not a sensor or is far from the liquid. A
         sensor under liquid reads near its own area but not on it, and
         particles crossing its edges make it vary from step to step.
         """
-        return lib.b2Fluid_GetSensorArea(self._fluid_id, sensor._shape_id)
+        return lib.b2Fluid_GetSensorArea(
+            self._fluid_id, sensor._shape_id, _liquid_id(liquid)
+        )
 
     def measure(self, region: Region, liquid: Optional["Liquid"] = None) -> FluidAmount:
         """The liquid inside ``region`` now, of one liquid or of all of them.
@@ -1135,7 +1270,8 @@ class Liquid(FixedAttributes):
 
         A change of ``adaptive_ratio`` regrades liquid already there all at
         once, and a settled pool bounces for many seconds; for a clean
-        change, make the liquid again.
+        change, make the liquid again. Every call wakes all the fluid's
+        liquid, also with the same settings.
 
         Raises:
             InvalidInputError: If a setting is out of range.
@@ -1179,6 +1315,43 @@ class Liquid(FixedAttributes):
             lib.b2Liquid_GetCohesionBetween(self._liquid_id, other._liquid_id)
         )
 
+    def set_soaking(self, liquid: "Liquid", speed: float) -> None:
+        """Let ``liquid`` soak into this one, which is sand with
+        :attr:`LiquidDef.porosity`.
+
+        ``speed`` is how fast it sinks through the sand, in metres per second:
+        1 suits water. It starts at zero, which keeps the liquid out. Sand
+        gets heavier by what it takes in, and does not give it back. The two
+        have to collide, and sand does not soak into sand.
+
+        Raises:
+            InvalidInputError: If ``speed`` is negative or not finite.
+            ValueError: If ``liquid`` is a liquid of another fluid.
+
+        Example:
+            >>> from fluidfun import LiquidDef, World
+            >>> fluid = World().create_fluid()
+            >>> water = fluid.create_liquid()
+            >>> sand = fluid.create_liquid(LiquidDef.sand(), porosity=0.4)
+            >>> sand.set_soaking(water, 1.0)
+            >>> sand.get_soaking(water)
+            1.0
+        """
+        self._same_fluid(liquid)
+        lib.b2Liquid_SetSoaking(self._liquid_id, liquid._liquid_id, float(speed))
+
+    def get_soaking(self, liquid: "Liquid") -> float:
+        """How fast ``liquid`` soaks into this one, as :meth:`set_soaking` last
+        set it. Zero until it is set.
+
+        Raises:
+            ValueError: If ``liquid`` is a liquid of another fluid.
+        """
+        self._same_fluid(liquid)
+        return _short_values(
+            lib.b2Liquid_GetSoaking(self._liquid_id, liquid._liquid_id)
+        )
+
     def _same_fluid(self, other: "Liquid") -> None:
         # Box2D only asserts this, which a release build leaves out: a liquid
         # of another world would read as zero, and take no setting.
@@ -1196,7 +1369,8 @@ class Liquid(FixedAttributes):
         Before each step the world adds as many rows of particles across the
         mouth as the liquid has travelled since the last row, so the stream
         is as dense as a spawn at any step time and speed. It stops quietly
-        while the fluid is full, and ends when this liquid or its body goes.
+        while the fluid is full or its ``area`` has run out, and ends when
+        this liquid or its body goes.
 
         Args:
             emitter_def: Where it is and how fast liquid leaves it.
@@ -1204,8 +1378,8 @@ class Liquid(FixedAttributes):
 
         Raises:
             ValueError: If the fluid already has :data:`MAX_EMITTERS`.
-            InvalidInputError: If a point or the velocity is not finite, or
-                the body is not of this world.
+            InvalidInputError: If a point or the velocity is not finite, the
+                area is negative, or the body is not of this world.
             RuntimeError: If called from a world callback during a step.
 
         Example:
@@ -1252,7 +1426,8 @@ class Liquid(FixedAttributes):
     # Each fills a shape with new particles on a triangular lattice, all moving
     # at ``velocity``, and returns how many it added. Lattice points inside a
     # shape the liquid collides with, or close to one, are left out. A spawn
-    # does not look at liquid already there. Call between steps.
+    # does not look at liquid already there. Call between steps. A box upside
+    # down, a negative radius or anything not finite is refused.
 
     def spawn_box(
         self,
@@ -1365,11 +1540,13 @@ class Emitter(FixedAttributes):
             point2=_short_values(Vec2(c_def.point2.x, c_def.point2.y)),
             velocity=_short_values(Vec2(c_def.velocity.x, c_def.velocity.y)),
             enabled=bool(c_def.enabled),
+            area=_short_values(c_def.area),
         )
 
     def set_def(self, emitter_def: EmitterDef) -> None:
         """Change it between steps, its body included. It keeps how far the
-        liquid has gone since its last row.
+        liquid has gone since its last row. Start from :meth:`to_def`: the
+        ``area`` falls as it pours, and an older definition would put it back.
 
         Raises:
             InvalidInputError: As :meth:`Liquid.create_emitter`.
@@ -1386,4 +1563,24 @@ class Emitter(FixedAttributes):
     def enabled(self, value: bool) -> None:
         c_def = ffi.new("b2EmitterDef*", lib.b2Emitter_GetDef(self._emitter_id))
         c_def.enabled = bool(value)
+        lib.b2Emitter_SetDef(self._emitter_id, c_def)
+
+    @property
+    def area(self) -> float:
+        """The liquid it has left to pour, as :attr:`EmitterDef.area`. Add to
+        it to pour more.
+
+        A pump is a drain that fills what an emitter pours from. Before each
+        step, top the emitter up from the sump, where ``pipe`` is how much the
+        pump holds, more than the coarsest particle in the sump and a step's
+        pouring together::
+
+            outlet.area += fluid.remove(sump, water, pipe - outlet.area).area
+        """
+        return lib.b2Emitter_GetDef(self._emitter_id).area
+
+    @area.setter
+    def area(self, value: float) -> None:
+        c_def = ffi.new("b2EmitterDef*", lib.b2Emitter_GetDef(self._emitter_id))
+        c_def.area = float(value)
         lib.b2Emitter_SetDef(self._emitter_id, c_def)

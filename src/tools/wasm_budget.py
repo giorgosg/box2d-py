@@ -19,8 +19,8 @@ import pathlib
 import sys
 import time
 
-#: The wheel, to download. It is 400 KiB now: fluidfun's liquid solver
-#: makes it about 95 KiB larger than the plain Box2D wheel.
+#: The wheel, to download. It is 443 KiB now: fluidfun's liquid solver
+#: makes it about 140 KiB larger than the plain Box2D wheel.
 WHEEL_KIB = 460
 #: ``import fluidfun``, once Pyodide is up. It takes 0.4 s on a fast machine.
 IMPORT_SECONDS = 3.0
