@@ -135,6 +135,55 @@ jobs:
           name: wheel-pyodide
           path: wheelhouse/*.whl
 
+  # The wheel for a Pyodide with threads, and that Pyodide, which nobody else
+  # builds. It takes long, so it is kept until something it is made from changes.
+  wasm-threads:
+    runs-on: ubuntu-latest
+    env:
+      WORK: /home/runner/threaded-pyodide
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: recursive
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+
+      - name: Find a Pyodide built before
+        id: pyodide
+        uses: actions/cache@v6
+        with:
+          path: |
+            ${{ env.WORK }}/dist
+            ${{ env.WORK }}/wheels/cffi-*.whl
+            ${{ env.WORK }}/pyodide/emsdk/emsdk
+          key: threaded-pyodide-${{ hashFiles('src/tools/threaded_pyodide/build.sh', 'src/tools/threaded_pyodide/*.patch', 'src/tools/threaded_pyodide/*.py') }}
+
+      - name: Build Pyodide with threads
+        if: steps.pyodide.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y autoconf automake libtool pkg-config libltdl-dev patch wget xxd libdigest-sha-perl texinfo
+          src/tools/threaded_pyodide/build.sh "$WORK"
+
+      - name: Install pyodide-build
+        run: |
+          python -m pip install pyodide-build==0.39.0 wheel
+          pyodide xbuildenv install 0.29.4
+
+      - name: Build and test the wheel
+        run: src/tools/threaded_pyodide/wheel.sh "$WORK"
+
+      - name: Upload both
+        uses: actions/upload-artifact@v7
+        with:
+          name: threaded-pyodide
+          path: |
+            ${{ env.WORK }}/dist
+            ${{ env.WORK }}/wheels
+
   build:
     runs-on: ${{ matrix.os }}
     strategy:

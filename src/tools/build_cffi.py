@@ -48,6 +48,12 @@ def _targeting_emscripten():
 
 EMSCRIPTEN = _targeting_emscripten()
 
+#: Whether this is a WebAssembly build with threads, for a Pyodide built with
+#: them too: see src/tools/threaded_pyodide. EMCC_CFLAGS is what asks for them,
+#: as emcc reads it itself. A flag passed here would not reach it, since
+#: pyodide build's compiler wrapper drops -pthread.
+WASM_THREADS = EMSCRIPTEN and "-pthread" in os.environ.get("EMCC_CFLAGS", "").split()
+
 
 # --- the C libraries ----------------------------------------------------------
 
@@ -61,7 +67,7 @@ def _target_name():
     cibuildwheel announces a cross-compile.
     """
     if EMSCRIPTEN:
-        return "emscripten"
+        return "emscripten-threads" if WASM_THREADS else "emscripten"
     return re.sub(r"[^\w.-]", "_", sysconfig.get_platform())
 
 
@@ -251,7 +257,7 @@ def link_config():
     libraries = ["fluidfun"]
     # Box2D's thread pool is POSIX threads outside Windows. macOS has them in
     # its C library; on Linux, glibc before 2.34 -- which manylinux2014 is --
-    # keeps them in libpthread. WebAssembly is built without them.
+    # keeps them in libpthread. In WebAssembly they are Emscripten's own.
     if not EMSCRIPTEN and platform.system() not in ("Windows", "Darwin"):
         libraries.append("pthread")
     return {"libraries": libraries, "library_dirs": [LIBRARY_DIR]}

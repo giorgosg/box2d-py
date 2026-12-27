@@ -5,6 +5,10 @@
  * no includes, macros or inline code. box2d/records.py describes each record
  * to Python, and a test holds the two to the same layout. */
 
+/* Whether this was compiled with threads: always, but for WebAssembly, where
+ * it takes a build and a Pyodide made for them. */
+bool b2py_HasThreads( void );
+
 /* One body's place: world.write_moves and world.write_transforms. 24 bytes,
  * little-endian, no padding. */
 typedef struct b2pyMoveRecord

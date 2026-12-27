@@ -9,9 +9,30 @@ from types import MappingProxyType
 from ._checked import lib, ffi, writable
 
 #: Whether World(threads=N) can run on more than one thread. Box2D brings its
-#: own thread pool, so that is everywhere but WebAssembly, where the browser
-#: runtime has no threads and Box2D is built without them.
-HAS_THREADS = sys.platform != "emscripten"
+#: own thread pool, so that is everywhere but WebAssembly, where it takes a
+#: wheel and a Pyodide built with threads, which the usual ones are not.
+HAS_THREADS = bool(lib.b2py_HasThreads())
+
+#: Whether this is WebAssembly with threads, which can do less than others: see
+#: World._refuse_what_wasm_threads_cannot.
+_WASM_THREADS = HAS_THREADS and sys.platform == "emscripten"
+
+
+def _free_wasm_threads() -> int:
+    """How many threads Pyodide has ready that no world is using."""
+    from pyodide_js import _module
+
+    return _module.PThread.unusedWorkers.length
+
+
+#: The World attributes holding a callback that Box2D calls during a step.
+_STEP_CALLBACKS = (
+    "custom_filter",
+    "pre_solve",
+    "pre_continuous",
+    "friction_mixer",
+    "restitution_mixer",
+)
 
 _version = lib.b2GetVersion()
 #: The version of the Box2D library this binding was built against.
@@ -439,7 +460,7 @@ class World(FixedAttributes):
                 or a key of ``classes`` is not a class a world makes.
             TypeError: If a value of ``classes`` is not a subclass of its key.
             RuntimeError: If ``threads`` is above one and this build has no
-                thread support, as WebAssembly builds do not.
+                thread support, as the usual WebAssembly build does not.
 
         Example:
             >>> world = World(gravity=(0, -9.8))
@@ -466,8 +487,8 @@ class World(FixedAttributes):
             if not HAS_THREADS:
                 raise RuntimeError(
                     f"this build has no threads, so threads={threads} cannot "
-                    f"be honoured; use threads=1. WebAssembly is built "
-                    f"without them, as the browser runtime has none."
+                    f"be honoured; use threads=1. In WebAssembly, threads "
+                    f"take a wheel and a Pyodide that are built with them."
                 )
             # With no task callbacks given, Box2D runs its own pool, one per
             # world, sized to this.
@@ -487,6 +508,10 @@ class World(FixedAttributes):
         self._bodies = _IdTable("body")
         self._shapes = _IdTable("shape")
         self._joints = _IdTable("joint")
+
+        # Whether Box2D has its thread pool, which it starts in a step. Only
+        # kept in WebAssembly, where starting one can be refused.
+        self._pool_started = False
 
         # The world's one fluid, once create_fluid has made it.
         self._fluid: Optional[Fluid] = None
@@ -527,7 +552,11 @@ class World(FixedAttributes):
                 cost in performance.
 
         Raises:
-            RuntimeError: If called from a world callback during a step.
+            RuntimeError: If called from a world callback during a step. In
+                WebAssembly, also if :attr:`worker_count` is above one and the
+                world has a callback Box2D calls during the step, such as
+                :attr:`pre_solve`, as its threads cannot call Python there; or
+                if Pyodide has too few threads free. The step is not taken.
 
         Example:
             >>> world = World()
@@ -539,11 +568,43 @@ class World(FixedAttributes):
             # Box2D would return at once, and this call's finally would then
             # clear the lock while the outer step is still running.
             raise RuntimeError("cannot step the world from a world callback")
+        if _WASM_THREADS:
+            self._refuse_what_wasm_threads_cannot()
         self._locked = True
         try:
             lib.b2World_Step(world_id, time_step, substep_count)
         finally:
             self._locked = False
+
+    def _refuse_what_wasm_threads_cannot(self) -> None:
+        """Raise before a step that would end or hang the whole runtime.
+
+        A callback made at runtime exists only in the thread that made it, so
+        a call from one of Box2D's is a call to nothing. And a browser starts
+        no thread while Python runs, so Box2D would wait for ever for one
+        that is not already there.
+        """
+        workers = self.worker_count
+        if workers == 1:
+            return
+        callbacks = [name for name in _STEP_CALLBACKS if getattr(self, name)]
+        if callbacks:
+            raise RuntimeError(
+                f"cannot step with {' and '.join(callbacks)} set and "
+                f"worker_count at {workers}: in WebAssembly, Box2D's threads "
+                f"cannot call Python. Set world.worker_count = 1, or the "
+                f"callback to None."
+            )
+        if not self._pool_started:
+            free = _free_wasm_threads()
+            if workers - 1 > free:
+                raise RuntimeError(
+                    f"cannot step on {workers} threads: that takes "
+                    f"{workers - 1} besides this one, and Pyodide has {free} "
+                    f"free. Set world.worker_count to {free + 1} or less, or "
+                    f"destroy a world that has some."
+                )
+            self._pool_started = True
 
     def _refuse_while_locked(self, what: str, action: str = "destroy") -> None:
         """Raise rather than create or destroy something mid-step.
@@ -2692,24 +2753,28 @@ class World(FixedAttributes):
     def threads(self) -> int:
         """How many threads the world was created to step on.
 
-        Fixed for the world's life: it is the size of the world's thread pool.
-        :attr:`worker_count` starts at it but can be changed afterwards.
+        Fixed for the world's life. :attr:`worker_count` starts at it, and is
+        what to change afterwards.
         """
         return self._threads
 
     @property
     def worker_count(self) -> int:
-        """How many pieces the world splits a step's work into.
+        """How many threads the world steps on, the calling one included.
 
-        Starts at the ``threads`` the world was created with. Changing it does
-        not change the world's thread pool, which keeps the size it was
-        created with: more pieces than threads simply queue.
+        Starts at the ``threads`` the world was created with. Changing it
+        stops the world's thread pool, and the next step starts one of the
+        new size; at 1 there is none, and everything runs on the calling
+        thread.
         """
         return lib.b2World_GetWorkerCount(self._world_id)
 
     @worker_count.setter
     def worker_count(self, value: int) -> None:
+        before = self.worker_count
         lib.b2World_SetWorkerCount(self._world_id, int(value))
+        if self.worker_count != before:
+            self._pool_started = False
 
     @property
     def enable_warm_starting(self) -> bool:

@@ -6,6 +6,15 @@
 #include "box2d/box2d.h"
 #include "_bulk.h"
 
+bool b2py_HasThreads( void )
+{
+#if defined( __EMSCRIPTEN__ ) && !defined( __EMSCRIPTEN_PTHREADS__ )
+	return false;
+#else
+	return true;
+#endif
+}
+
 /* Records are written in the machine's byte order and documented as
  * little-endian, which every platform built for is. */
 #if defined( __BYTE_ORDER__ ) && __BYTE_ORDER__ == __ORDER_BIG_ENDIAN__
