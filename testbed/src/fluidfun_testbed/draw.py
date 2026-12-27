@@ -7,6 +7,7 @@ from OpenGL.GL import (
     GL_FLOAT,
     GL_INT,
     GL_LINES,
+    GL_LINE_LOOP,
     GL_ONE_MINUS_SRC_ALPHA,
     GL_POINTS,
     GL_PROGRAM_POINT_SIZE,
@@ -32,9 +33,13 @@ from OpenGL.GL import (
     glGenBuffers,
     glGenVertexArrays,
     glGetUniformLocation,
+    glMultiDrawArrays,
     glUniform1f,
+    glUniform1fv,
     glUniform2f,
     glUniform3f,
+    glUniform4f,
+    glUniform4fv,
     glUniformMatrix4fv,
     glUseProgram,
     glVertexAttribDivisor,
@@ -45,7 +50,15 @@ import ctypes
 import os
 import time
 
+from fluidfun import DRAW_PARTICLE_RECORD, MAX_LIQUIDS
 from fluidfun.math import Vec2
+from .liquid_colors import (
+    LIQUID_RGBA,
+    RADIUS_SCALE,
+    grain_records,
+    looks,
+    outline_color,
+)
 from .shader import create_program_from_files, create_program_from_strings
 
 
@@ -1017,33 +1030,35 @@ class GLPoints:
             self.program_id = None
 
 
-class GLParticles:
+class GLGrains:
     """A fluid's particles, as round point sprites: one draw call for all.
 
-    Each particle is a point as wide as its drawn diameter in pixels, cut to
-    a disc in the fragment shader, so thousands of particles cost one buffer
-    upload, made with numpy rather than a loop.
+    The records fluidfun writes go to the GPU as they are, and the vertex
+    shader finds each one's colour from its liquid, wetness and shade. A point
+    is as wide as its particle in pixels, cut to a disc in the fragment shader.
     """
-
-    _DTYPE = np.dtype(
-        [("position", np.float32, 2), ("radius", np.float32), ("color", np.uint8, 4)]
-    )
 
     def __init__(self, camera):
         self.camera = camera
-        self.buffer = None
         vertex_shader = (
             "#version 330\n"
             "uniform mat4 projectionMatrix;\n"
             "uniform float pixelsPerMetre;\n"
+            f"uniform vec4 dry[{MAX_LIQUIDS}];\n"
+            f"uniform vec4 wet[{MAX_LIQUIDS}];\n"
+            f"uniform float graininess[{MAX_LIQUIDS}];\n"
             "layout(location = 0) in vec2 v_position;\n"
-            "layout(location = 1) in float v_radius;\n"
-            "layout(location = 2) in vec4 v_color;\n"
+            "layout(location = 1) in float v_size;\n"
+            "// liquid, wetness, speed, grain\n"
+            "layout(location = 2) in uvec4 v_kind;\n"
             "out vec4 f_color;\n"
             "void main(void){\n"
-            "  f_color = v_color;\n"
+            "  int liquid = int(v_kind.x);\n"
+            "  f_color = mix(dry[liquid], wet[liquid], float(v_kind.y) / 255.0);\n"
+            "  f_color.rgb *= 1.0 + graininess[liquid]\n"
+            "    * (float(v_kind.w) / 255.0 - 0.5);\n"
             "  gl_Position = projectionMatrix * vec4(v_position, 0.0, 1.0);\n"
-            "  gl_PointSize = max(2.0, 2.0 * v_radius * pixelsPerMetre);\n"
+            f"  gl_PointSize = max(2.0, {RADIUS_SCALE} * v_size * pixelsPerMetre);\n"
             "}\n"
         )
         fragment_shader = (
@@ -1059,51 +1074,144 @@ class GLParticles:
             "}\n"
         )
         self.program_id = create_program_from_strings(vertex_shader, fragment_shader)
-        self.projection_uniform = glGetUniformLocation(
-            self.program_id, "projectionMatrix"
-        )
-        self.pixels_uniform = glGetUniformLocation(self.program_id, "pixelsPerMetre")
+        self.uniforms = {
+            name: glGetUniformLocation(self.program_id, name)
+            for name in (
+                "projectionMatrix",
+                "pixelsPerMetre",
+                "dry",
+                "wet",
+                "graininess",
+            )
+        }
         self.vao_id = glGenVertexArrays(1)
         self.vbo_id = glGenBuffers(1)
         glBindVertexArray(self.vao_id)
         glBindBuffer(GL_ARRAY_BUFFER, self.vbo_id)
         glBufferData(GL_ARRAY_BUFFER, 0, None, GL_DYNAMIC_DRAW)
-        stride = self._DTYPE.itemsize
+        stride = DRAW_PARTICLE_RECORD.itemsize
         glEnableVertexAttribArray(0)
         glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, stride, ctypes.c_void_p(0))
         glEnableVertexAttribArray(1)
         glVertexAttribPointer(1, 1, GL_FLOAT, GL_FALSE, stride, ctypes.c_void_p(8))
         glEnableVertexAttribArray(2)
-        glVertexAttribPointer(
-            2, 4, GL_UNSIGNED_BYTE, GL_TRUE, stride, ctypes.c_void_p(12)
-        )
+        glVertexAttribIPointer(2, 4, GL_UNSIGNED_BYTE, stride, ctypes.c_void_p(12))
         glBindBuffer(GL_ARRAY_BUFFER, 0)
         glBindVertexArray(0)
 
-    def set_particles(self, positions, radii, colors):
-        """Keep this frame's particles: arrays as liquid_colors gives them."""
-        buffer = np.empty(len(radii), dtype=self._DTYPE)
-        buffer["position"] = positions
-        buffer["radius"] = radii
-        buffer["color"] = colors
-        self.buffer = buffer
-
-    def draw(self):
-        buffer, self.buffer = self.buffer, None
-        if buffer is None or len(buffer) == 0:
+    def draw(self, frame):
+        """Draw a LiquidFrame's grains."""
+        records = grain_records(frame)
+        if len(records) == 0:
             return
         glBindBuffer(GL_ARRAY_BUFFER, self.vbo_id)
-        glBufferData(GL_ARRAY_BUFFER, buffer.nbytes, buffer, GL_DYNAMIC_DRAW)
+        glBufferData(GL_ARRAY_BUFFER, records.nbytes, records, GL_DYNAMIC_DRAW)
+        glBindBuffer(GL_ARRAY_BUFFER, 0)
         glUseProgram(self.program_id)
         proj = self.camera.build_projection_matrix(0.0)
-        glUniformMatrix4fv(self.projection_uniform, 1, GL_FALSE, proj)
-        glUniform1f(self.pixels_uniform, self.camera.height / (2.0 * self.camera.zoom))
+        glUniformMatrix4fv(self.uniforms["projectionMatrix"], 1, GL_FALSE, proj)
+        glUniform1f(
+            self.uniforms["pixelsPerMetre"],
+            self.camera.height / (2.0 * self.camera.zoom),
+        )
+        dry, wet, graininess = looks(frame.sands)
+        glUniform4fv(self.uniforms["dry"], len(dry), dry)
+        glUniform4fv(self.uniforms["wet"], len(wet), wet)
+        glUniform1fv(self.uniforms["graininess"], len(graininess), graininess)
         glBindVertexArray(self.vao_id)
         glEnable(GL_BLEND)
         glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)
         glEnable(GL_PROGRAM_POINT_SIZE)
-        glDrawArrays(GL_POINTS, 0, len(buffer))
+        glDrawArrays(GL_POINTS, 0, len(records))
         glDisable(GL_PROGRAM_POINT_SIZE)
+        glBindVertexArray(0)
+        glUseProgram(0)
+
+    def destroy(self):
+        if self.vao_id:
+            glDeleteVertexArrays(1, [self.vao_id])
+            self.vao_id = None
+        if self.vbo_id:
+            glDeleteBuffers(1, [self.vbo_id])
+            self.vbo_id = None
+        if self.program_id:
+            glDeleteProgram(self.program_id)
+            self.program_id = None
+
+
+class GLSurface:
+    """The liquids' smooth shapes: plain triangles, with a line around them.
+
+    One upload of the triangles and one of the outlines, and two draw calls a
+    liquid, however many drops it is in.
+    """
+
+    def __init__(self, camera):
+        self.camera = camera
+        vertex_shader = (
+            "#version 330\n"
+            "uniform mat4 projectionMatrix;\n"
+            "layout(location = 0) in vec2 v_position;\n"
+            "void main(void){\n"
+            "  gl_Position = projectionMatrix * vec4(v_position, 0.0, 1.0);\n"
+            "}\n"
+        )
+        fragment_shader = (
+            "#version 330\n"
+            "uniform vec4 fill;\n"
+            "out vec4 color;\n"
+            "void main(void){\n"
+            "  color = fill;\n"
+            "}\n"
+        )
+        self.program_id = create_program_from_strings(vertex_shader, fragment_shader)
+        self.projection_uniform = glGetUniformLocation(
+            self.program_id, "projectionMatrix"
+        )
+        self.fill_uniform = glGetUniformLocation(self.program_id, "fill")
+        self.vao_id = glGenVertexArrays(1)
+        self.vbo_id = glGenBuffers(1)
+        glBindVertexArray(self.vao_id)
+        glBindBuffer(GL_ARRAY_BUFFER, self.vbo_id)
+        glBufferData(GL_ARRAY_BUFFER, 0, None, GL_DYNAMIC_DRAW)
+        glEnableVertexAttribArray(0)
+        glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 8, ctypes.c_void_p(0))
+        glBindBuffer(GL_ARRAY_BUFFER, 0)
+        glBindVertexArray(0)
+
+    def _upload(self, values):
+        data = np.frombuffer(values, dtype=np.float32)
+        glBufferData(GL_ARRAY_BUFFER, data.nbytes, data, GL_DYNAMIC_DRAW)
+
+    def _set_color(self, rgba):
+        glUniform4f(self.fill_uniform, *(float(value) / 255 for value in rgba))
+
+    def draw(self, surface):
+        """Draw a FluidSurface in world positions."""
+        if not surface.parts:
+            return
+        glUseProgram(self.program_id)
+        proj = self.camera.build_projection_matrix(0.0)
+        glUniformMatrix4fv(self.projection_uniform, 1, GL_FALSE, proj)
+        glEnable(GL_BLEND)
+        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)
+        glBindVertexArray(self.vao_id)
+        glBindBuffer(GL_ARRAY_BUFFER, self.vbo_id)
+        if surface.vertex_count:
+            self._upload(surface.vertices)
+            for part in surface.parts:
+                self._set_color(LIQUID_RGBA[part.liquid.index])
+                glDrawArrays(GL_TRIANGLES, part.first_vertex, part.vertex_count)
+        if surface.loop_count:
+            self._upload(surface.points)
+            loops = np.frombuffer(surface.loops, dtype=np.int32).reshape(-1, 2)
+            for part in surface.parts:
+                own = loops[part.first_loop : part.first_loop + part.loop_count]
+                self._set_color(outline_color(LIQUID_RGBA[part.liquid.index]))
+                glMultiDrawArrays(
+                    GL_LINE_LOOP, own[:, 0].copy(), own[:, 1].copy(), len(own)
+                )
+        glBindBuffer(GL_ARRAY_BUFFER, 0)
         glBindVertexArray(0)
         glUseProgram(0)
 

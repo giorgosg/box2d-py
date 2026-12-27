@@ -354,11 +354,9 @@ NOT_BOUND = {
     "b2Shape_SetChainSegment",
 }
 
-#: What fluidfun checks in calls not bound yet: drawing the liquid, and spawning
-#: particles as they were read. Take a call off when it is bound.
+#: What fluidfun checks in calls not bound yet: spawning particles
+#: as they were read, and what a spawn would fill. Take a call off when it is bound.
 NOT_BOUND_YET = {
-    "b2Fluid_BuildSurface",
-    "b2Fluid_GetDrawParticles",
     "b2Liquid_PreviewBox",
     "b2Liquid_PreviewCapsule",
     "b2Liquid_PreviewCircle",
@@ -376,6 +374,16 @@ HELPER_DEFINITION = {
     "IsValidEmitterDef": "Emitter",
     # Box2D's own explosion definition, which has no table.
     "b2Fluid_Explode": "Explosion",
+    # The drawing calls' definitions, which are keyword arguments in Python.
+    "b2Fluid_GetDrawParticles": "FluidDraw",
+    "b2Fluid_BuildSurface": "FluidSurface",
+}
+
+#: The Python method each definition without a table is the arguments of.
+ARGUMENTS_OF = {
+    "b2Fluid_Explode": fluidfun.Fluid.explode,
+    "b2Fluid_GetDrawParticles": fluidfun.Fluid.write_draw_particles,
+    "b2Fluid_BuildSurface": fluidfun.Fluid.build_surface,
 }
 
 #: fluidfun's tuning checks, through a pointer to def->tuning.
@@ -486,8 +494,8 @@ def test_every_definition_check_has_an_answer(function, parameters, condition):
         assert field is None
     elif function == "b2CreateWorld":
         assert field == ("gravity" if "gravity" in condition else None)
-    elif function == "b2Fluid_Explode":
-        assert field in inspect.signature(fluidfun.Fluid.explode).parameters
+    elif function in ARGUMENTS_OF:
+        assert field in inspect.signature(ARGUMENTS_OF[function]).parameters
     else:
         table = _structs[_struct_name(definition_of(function))]
         assert field in {each.name for each in table.fields()}

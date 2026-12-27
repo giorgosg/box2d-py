@@ -1,3 +1,4 @@
+from .liquid_frame import LiquidFrame
 from .testbed_state import state
 
 # Imported for their side effect: each module registers its scenarios on
@@ -34,7 +35,7 @@ class TestbedSimulation:
         self._applied_settings = None
         self.threads = state.threads
         self.debug_draw = debug_draw
-        self._particles = None
+        self._liquid = LiquidFrame()
 
         # The user's own scenarios, so they are in the Tests panel from the
         # start rather than only after the editor has been opened. Loaded after
@@ -252,9 +253,6 @@ class TestbedSimulation:
         state.perf.awake = self.world.awake_body_count
         state.step_count += 1
 
-    #: The particle arrays the liquid is drawn from: no more than it needs.
-    LIQUID_FIELDS = ("positions", "sizes", "liquids")
-
     def draw(self):
         self.debug_draw.start_frame()
         self.world.draw(self.debug_draw)
@@ -263,21 +261,21 @@ class TestbedSimulation:
         self.debug_draw.end_frame()
 
     def draw_liquid(self):
-        """Draw the world's liquid, if it has any and the menu says to.
-
-        The readout's arrays are kept from frame to frame, so drawing a
-        steady pool allocates nothing.
-        """
+        """Draw the world's liquid, if it has any and the menu says to: smooth
+        shapes and sand's grains, or every particle."""
         fluid = self.world.fluid
-        # A renderer that cannot draw particles, such as a test's, skips them.
-        draw = getattr(self.debug_draw, "draw_particles", None)
+        # A renderer that cannot draw liquid, such as a test's, skips it.
+        draw = getattr(self.debug_draw, "draw_liquid", None)
         if fluid is None or draw is None or not state.draw_liquid:
             return
-        self._particles = fluid.read_particles(
-            out=self._particles, fields=self.LIQUID_FIELDS
+        camera = getattr(self.debug_draw, "camera", None)
+        self._liquid.read(
+            fluid,
+            self.debug_draw.drawing_bounds,
+            pixel=2 * camera.zoom / camera.height if camera is not None else 0.0,
+            as_particles=state.draw_liquid_particles,
         )
-        if self._particles.count:
-            draw(self._particles)
+        draw(self._liquid)
 
 
 def _half_built(test):

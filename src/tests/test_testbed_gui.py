@@ -99,27 +99,33 @@ def test_every_debug_draw_flag_renders():
 
 @needs_display
 def test_the_liquid_scenes_render_with_opengl():
-    """The particles' point-sprite shader compiles and draws, in every scene."""
+    """The surface's and the grains' shaders compile and draw, in every scene."""
+    from OpenGL.GL import glGetError
     from fluidfun_testbed import tb_liquids  # noqa: F401  (registers them)
     from fluidfun_testbed.base_test import BaseTest
     from fluidfun_testbed.testbed_state import state
 
     scenes = list(BaseTest.get_all_tests()["Liquids"].values())
-    drawn = []
+    drawn, errors = [], []
 
     def switch(app, frame):
         if frame == 1:
-            particles = app.debug_draw.particles
-            original = particles.set_particles
+            original = app.debug_draw.end_frame
 
-            def record(positions, radii, colors):
-                drawn.append(len(radii))
-                original(positions, radii, colors)
+            def record():
+                liquid = app.debug_draw.liquid
+                if liquid is not None:
+                    drawn.append((liquid.surface.vertex_count, liquid.grain_count))
+                glGetError()
+                original()
+                errors.append(glGetError())
 
-            particles.set_particles = record
+            app.debug_draw.end_frame = record
         if frame % 10 == 0 and frame // 10 <= len(scenes):
             state.current_test_cls = scenes[frame // 10 - 1]
             app.simulation.init_test()
 
     assert run_frames(10 * (len(scenes) + 1), switch) > 0
-    assert drawn and max(drawn) > 100
+    assert max(vertices for vertices, _ in drawn) > 100
+    assert max(grains for _, grains in drawn) > 100
+    assert set(errors) == {0}

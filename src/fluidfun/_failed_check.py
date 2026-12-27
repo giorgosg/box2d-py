@@ -126,14 +126,19 @@ _LIST_OF_COUNT = {"pointCount": "vertices", "materialCount": "materials"}
 _LENGTH_OF_LIST = {"points": "pointCount", "vertices": "count"}
 
 #: The fields of definitions with no table, by C name: World's, which writes
-#: only gravity, as Box2D's defaults pass the checks on the rest, and the
-#: explosion fluidfun's b2Fluid_Explode takes, which fluid.explode() fills.
+#: only gravity, as Box2D's defaults pass the checks on the rest, and those
+#: of fluidfun's calls that take keyword arguments in Python: fluid.explode(),
+#: write_draw_particles() and build_surface().
 _NO_TABLE = {
     "gravity": "gravity",
     "position": "position",
     "radius": "radius",
     "falloff": "falloff",
     "impulsePerLength": "impulse_per_length",
+    "view": "view",
+    "fullSpeed": "full_speed",
+    "cellSize": "cell_size",
+    "threshold": "threshold",
 }
 
 #: A field of the definition passed. Where a condition names several, it is

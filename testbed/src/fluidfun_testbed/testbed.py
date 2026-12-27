@@ -564,6 +564,9 @@ class TestbedApp:
                 setattr(state.show_dd, key, newvalue)
             imgui.separator()
             _, state.draw_liquid = imgui.menu_item("Liquid", "", state.draw_liquid)
+            _, state.draw_liquid_particles = imgui.menu_item(
+                "Liquid as particles", "", state.draw_liquid_particles
+            )
             imgui.end_menu()
 
     def show_status(self):

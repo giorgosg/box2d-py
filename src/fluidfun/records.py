@@ -19,13 +19,22 @@ numpy, JavaScript over a ``DataView`` -- has to hand-code offsets:
     >>> key, x, y, cos, sin, flags = struct.unpack_from(MOVE_RECORD.struct, buffer)
     >>> key == body.key, round(x, 2), cos
     (True, 1.0, 1.0)
+
+:meth:`Fluid.write_draw_particles <fluidfun.fluid.Fluid.write_draw_particles>`
+writes a fluid's particles the same way, as :data:`DRAW_PARTICLE_RECORD`.
 """
 
 import enum
 from dataclasses import dataclass, field
 from typing import Any, NamedTuple, Sequence
 
-__all__ = ["MOVE_RECORD", "MoveFlags", "RecordField", "RecordLayout"]
+__all__ = [
+    "DRAW_PARTICLE_RECORD",
+    "MOVE_RECORD",
+    "MoveFlags",
+    "RecordField",
+    "RecordLayout",
+]
 
 
 class _FieldType(NamedTuple):
@@ -35,7 +44,11 @@ class _FieldType(NamedTuple):
 
 
 #: Each field type, by the name a RecordField gives it.
-_TYPES = {"u32": _FieldType("I", "<u4", 4), "f32": _FieldType("f", "<f4", 4)}
+_TYPES = {
+    "u8": _FieldType("B", "u1", 1),
+    "u32": _FieldType("I", "<u4", 4),
+    "f32": _FieldType("f", "<f4", 4),
+}
 
 
 class RecordField(NamedTuple):
@@ -45,7 +58,7 @@ class RecordField(NamedTuple):
     name: str
     #: Its offset in bytes from the start of the record.
     offset: int
-    #: Its type, ``"u32"`` or ``"f32"``, little-endian either way.
+    #: Its type, ``"u8"``, ``"u32"`` or ``"f32"``, little-endian.
     type: str
 
 
@@ -119,5 +132,27 @@ MOVE_RECORD = RecordLayout(
         ("cos", "f32"),
         ("sin", "f32"),
         ("flags", "u32"),
+    ],
+)
+
+#: What drawing a particle needs, 16 bytes, fluidfun's ``b2FluidDrawParticle``,
+#: laid out to go to the GPU as it is. ``x`` and ``y`` are where it is,
+#: relative to the origin asked for, and ``size`` how far across to draw it.
+#: ``liquid`` is its liquid's :attr:`~fluidfun.fluid.Liquid.index`. The rest go
+#: from 0 to 255: ``wetness``, how full sand with
+#: :attr:`~fluidfun.fluid.LiquidDef.porosity` is, 0 for other liquids;
+#: ``speed``, for foam and streaks; and ``grain``, a number of the particle's
+#: own that it keeps while it lasts, so that grains can differ in shade.
+DRAW_PARTICLE_RECORD = RecordLayout(
+    "draw_particle",
+    1,
+    [
+        ("x", "f32"),
+        ("y", "f32"),
+        ("size", "f32"),
+        ("liquid", "u8"),
+        ("wetness", "u8"),
+        ("speed", "u8"),
+        ("grain", "u8"),
     ],
 )
