@@ -2,6 +2,7 @@
 
 import array
 import dataclasses
+import math
 import pathlib
 import re
 
@@ -142,12 +143,45 @@ def test_fluid_settings_read_back(world):
     assert fluid.max_capacity == 5000
     fluid.adaptive_depth = 3.0
     fluid.adaptive_full_box = 0.5
+    fluid.adaptive_steps = 8
+    fluid.search_sub_steps = 1
     fluid.enable_sleep = False
     fluid.max_capacity = 20000
     assert fluid.adaptive_depth == pytest.approx(3.0)
     assert fluid.adaptive_full_box == pytest.approx(0.5)
+    assert fluid.adaptive_steps == 8
+    assert fluid.search_sub_steps == 1
     assert fluid.enable_sleep is False
     assert fluid.max_capacity == 20000
+
+
+@pytest.mark.parametrize("name", ["adaptive_steps", "search_sub_steps"])
+def test_steps_between_passes_are_at_least_one(world, name):
+    fluid = world.create_fluid()
+    before = getattr(fluid, name)
+    with pytest.raises(InvalidInputError) as info:
+        setattr(fluid, name, 0)
+    assert (info.value.field, info.value.value) == (name, 0)
+    assert getattr(fluid, name) == before
+
+
+def test_the_change_count_stands_still_while_the_liquid_sleeps(world):
+    fluid, water = pool(world, width=0.5, depth=0.3)
+    before = fluid.change_count
+    world.step(1 / 60, 4)
+    assert fluid.change_count > before
+    for _ in range(1200):
+        world.step(1 / 60, 4)
+        if all(fluid.read_particles(fields=("asleep",)).asleep):
+            break
+    else:
+        pytest.fail("the pool never fell asleep")
+    world.step(1 / 60, 4)
+    asleep = fluid.change_count
+    world.step(1 / 60, 4)
+    assert fluid.change_count == asleep
+    water.spawn_circle((0, 0.8), 0.1)
+    assert fluid.change_count > asleep
 
 
 def test_an_unknown_attribute_is_refused(world):
@@ -290,6 +324,83 @@ def test_cohesion_of_a_liquid_with_itself_is_its_own(world):
     assert water.get_cohesion_between(water) == 0.05
 
 
+# -- sand --------------------------------------------------------------------------
+
+
+def heap(world, liquid_def):
+    """How wide a narrow column of a liquid ends up on a rough floor."""
+    world.new_body().static().box(20, 0.2).position(0, -0.1).build()
+    fluid = world.create_fluid()
+    fluid.create_liquid(liquid_def).spawn_box((-0.4, 0), (0.4, 1.2))
+    for _ in range(120):
+        world.step(1 / 60, 4)
+    xs = fluid.read_particles().positions[0::2]
+    return max(xs) - min(xs)
+
+
+def test_sand_heaps_where_water_runs_out(world):
+    other = World()
+    sand, water = heap(world, LiquidDef.sand()), heap(other, LiquidDef())
+    other.destroy()
+    assert sand < 0.6 * water
+
+
+def wet_sand(world):
+    """Dry, porous sand in a tray with water on it, and the two liquids."""
+    tray = world.new_body().static().build()
+    tray.add_chain([(-1, 2), (-1, 0), (1, 0), (1, 2)], loop=False)
+    fluid = world.create_fluid()
+    sand = fluid.create_liquid(LiquidDef.sand(), porosity=0.4)
+    water = fluid.create_liquid()
+    sand.spawn_box((-1, 0), (1, 0.5))
+    water.spawn_box((-1, 0.55), (1, 0.8))
+    return fluid, sand, water
+
+
+def wettest(fluid, liquid):
+    particles = fluid.read_particles(fields=("liquids", "wetness"))
+    return max(
+        wet
+        for index, wet in zip(particles.liquids, particles.wetness)
+        if index == liquid.index
+    )
+
+
+def test_water_soaks_into_sand_once_it_is_let(world):
+    fluid, sand, water = wet_sand(world)
+    assert sand.get_soaking(water) == 0.0
+    for _ in range(30):
+        world.step(1 / 60, 4)
+    assert wettest(fluid, sand) == 0.0
+    sand.set_soaking(water, 1.5)
+    assert sand.get_soaking(water) == 1.5
+    assert water.get_soaking(sand) == 0.0  # one way only
+    for _ in range(30):
+        world.step(1 / 60, 4)
+    assert 0 < wettest(fluid, sand) <= 1
+
+
+def test_new_sand_can_be_wet(world):
+    fluid = world.create_fluid()
+    sand = fluid.create_liquid(LiquidDef.sand(), porosity=0.4, wetness=0.4)
+    count = sand.spawn_box((0, 0), (1, 1))
+    assert list(fluid.read_particles().wetness) == pytest.approx([0.4] * count)
+
+
+def test_a_bad_soaking_is_refused(world):
+    fluid, sand, water = wet_sand(world)
+    with pytest.raises(InvalidInputError) as info:
+        sand.set_soaking(water, -1)
+    assert (info.value.field, info.value.value) == ("speed", -1.0)
+    other_world = World()
+    elsewhere = other_world.create_fluid().create_liquid()
+    with pytest.raises(ValueError, match="different fluids"):
+        sand.set_soaking(elsewhere, 1)
+    with pytest.raises(ValueError, match="different fluids"):
+        sand.get_soaking(elsewhere)
+    other_world.destroy()
+
+
 def test_a_new_liquid_starts_apart_from_the_others(world):
     fluid = world.create_fluid()
     water, oil = fluid.create_liquid(), fluid.create_liquid()
@@ -328,6 +439,9 @@ def test_cohesion_with_a_destroyed_liquid_raises(world):
         ({"friction": 2.0}, "friction", 2.0),
         ({"stiffness": -1.0}, "stiffness", -1.0),
         ({"adaptive_limit": 0.5}, "adaptive_limit", 0.5),
+        ({"kinematic_viscosity": -1.0}, "kinematic_viscosity", -1.0),
+        ({"friction_angle": 2.0}, "friction_angle", 2.0),
+        ({"shear_stiffness": -1.0}, "shear_stiffness", -1.0),
     ],
 )
 def test_a_bad_liquid_says_which_field(world, fields, field, value):
@@ -366,6 +480,27 @@ def test_each_spawn_fills_its_shape(world):
     assert all(-1 <= x <= 1 for x in xs[:box_count])
 
 
+@pytest.mark.parametrize(
+    "spawn, field",
+    [
+        (lambda w: w.spawn_box((1, 1), (0, 0)), "lower_bound"),
+        (lambda w: w.spawn_box((0, 0), (math.nan, 1)), "upper_bound"),
+        (lambda w: w.spawn_circle((0, 0), -1), "radius"),
+        (lambda w: w.spawn_capsule((0, 0), (math.inf, 0), 1), "center2"),
+        (lambda w: w.spawn_capsule((0, 0), (1, 0), -1), "radius"),
+        (lambda w: w.spawn_polygon(BoxDef(1, 1), (math.nan, 0)), "origin"),
+        (lambda w: w.spawn_circle((0, 0), 1, (math.nan, 0)), "velocity"),
+    ],
+)
+def test_a_bad_spawn_says_what_is_wrong_and_adds_nothing(world, spawn, field):
+    fluid = world.create_fluid()
+    water = fluid.create_liquid()
+    with pytest.raises(InvalidInputError) as info:
+        spawn(water)
+    assert info.value.field == field
+    assert fluid.particle_count == 0
+
+
 def test_a_spawn_leaves_out_solid_shapes(world):
     fluid = world.create_fluid()
     water = fluid.create_liquid()
@@ -387,7 +522,9 @@ def test_read_particles_copies_every_array(world):
     assert count == fluid.particle_count > 0
     assert len(particles.positions) == 2 * count
     for name in PARTICLE_FIELDS[1:]:
-        assert len(getattr(particles, name)) == count, name
+        # Nothing here has been sand, so the fluid keeps no wetness.
+        expected = 0 if name == "wetness" else count
+        assert len(getattr(particles, name)) == expected, name
     assert set(particles.liquids) == {water.index}
     assert len(set(particles.ids)) == count
     assert particles.rest_density > 0

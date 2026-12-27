@@ -354,6 +354,19 @@ NOT_BOUND = {
     "b2Shape_SetChainSegment",
 }
 
+#: What fluidfun checks in calls not bound yet: drawing the liquid, and spawning
+#: particles as they were read. Take a call off when it is bound.
+NOT_BOUND_YET = {
+    "b2Fluid_BuildSurface",
+    "b2Fluid_GetDrawParticles",
+    "b2Liquid_PreviewBox",
+    "b2Liquid_PreviewCapsule",
+    "b2Liquid_PreviewCircle",
+    "b2Liquid_PreviewPolygon",
+    "b2Liquid_SpawnParticles",
+    "AddParticles",  # b2Liquid_SpawnParticles's helper
+}
+
 JOINT_CREATE = re.compile(r"b2Create(\w+Joint)$")
 
 #: fluidfun checks its definitions in helpers, by the definition each checks.
@@ -367,6 +380,11 @@ HELPER_DEFINITION = {
 
 #: fluidfun's tuning checks, through a pointer to def->tuning.
 TUNING = re.compile(r"(?<![\w>.])t->")
+
+
+def bound_sites():
+    """The checks in functions Python can call, or their helpers."""
+    return [site for site in sites() if site[0] not in NOT_BOUND_YET]
 
 
 def sites():
@@ -428,13 +446,13 @@ def about_definition(condition):
 
 
 def in_definitions():
-    return [site for site in sites() if about_definition(site[2])]
+    return [site for site in bound_sites() if about_definition(site[2])]
 
 
 def in_arguments():
     return [
         site
-        for site in sites()
+        for site in bound_sites()
         if not about_definition(site[2]) and hasattr(raw_lib, site[0])
     ]
 
@@ -452,6 +470,12 @@ def test_the_walk_sees_every_check():
         for path in SOURCES.glob("*.c")
     )
     assert len(sites()) == written > 0
+
+
+def test_what_is_not_bound_yet_is_not_called():
+    package = pathlib.Path(fluidfun.__file__).parent
+    source = "".join(p.read_text(encoding="utf-8") for p in package.glob("*.py"))
+    assert not {name for name in NOT_BOUND_YET if f"lib.{name}(" in source}
 
 
 @needs_source

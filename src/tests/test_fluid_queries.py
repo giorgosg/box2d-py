@@ -133,10 +133,31 @@ def test_a_sensor_filling_begins_and_draining_ends(world, fluid, water):
     sensor = sensor.box(0.4, 0.2, is_sensor=True).build().shapes[0]
     seen = collect(world, fluid, 2)
     assert [event.sensor for event in seen["sensor_begin"]] == [sensor]
+    assert seen["sensor_begin"][0].liquid is water
     fluid.remove(POOL)
     seen = collect(world, fluid, 2)
     assert [event.sensor for event in seen["sensor_end"]] == [sensor]
     assert seen["sensor_end"][0].begin is False
+    assert seen["sensor_end"][0].liquid is water
+
+
+def test_a_sensor_tells_its_liquids_apart(world, fluid, water):
+    sensor = world.new_body().static().position(0, 0.3)
+    sensor = sensor.box(1.8, 0.5, is_sensor=True).build().shapes[0]
+    collect(world, fluid, 2)
+    oil = fluid.create_liquid(LiquidDef.oil())
+    fluid.remove(AABB((-1, 0), (0, 1)))
+    oil.spawn_box((-1, 0), (-0.1, 0.6))
+    seen = collect(world, fluid, 1)
+    assert [event.liquid for event in seen["sensor_begin"]] == [oil]
+    each = [fluid.get_sensor_area(sensor, liquid) for liquid in (water, oil)]
+    assert min(each) > 0.1
+    assert fluid.get_sensor_area(sensor) == pytest.approx(sum(each))
+    oil.destroy()
+    seen = collect(world, fluid, 1)
+    # Destroying the liquid ends it, and its wrapper is gone by then.
+    assert [event.sensor for event in seen["sensor_end"]] == [sensor]
+    assert seen["sensor_end"][0].liquid is None
 
 
 def test_no_liquid_no_events(world, fluid):

@@ -73,7 +73,7 @@ _ARGUMENTS: dict[str, dict[str, Optional[str]]] = {
     "b2Fluid_Remove": {
         "liquidId": "liquid",
         "region": "region",
-        "maxCount": "max_count",
+        "maxArea": "max_area",
     },
     "b2Fluid_Accelerate": {
         "liquidId": "liquid",
@@ -88,6 +88,30 @@ _ARGUMENTS: dict[str, dict[str, Optional[str]]] = {
     },
     # fluidfun: liquid.set_cohesion_between(other, cohesion).
     "b2Liquid_SetCohesionBetween": {"liquidB": "other", "cohesion": "cohesion"},
+    # fluidfun: sand.set_soaking(liquid, speed).
+    "b2Liquid_SetSoaking": {"liquidId": "liquid", "speed": "speed"},
+    "b2Liquid_SpawnBox": {
+        "lower": "lower_bound",
+        "upper": "upper_bound",
+        "velocity": "velocity",
+    },
+    "b2Liquid_SpawnCircle": {
+        "center": "center",
+        "radius": "radius",
+        "velocity": "velocity",
+    },
+    "b2Liquid_SpawnCapsule": {
+        "center1": "center1",
+        "center2": "center2",
+        "radius": "radius",
+        "velocity": "velocity",
+    },
+    "b2Liquid_SpawnPolygon": {
+        "origin": "origin",
+        "rotation": "rotation",
+        "polygon": "polygon",
+        "velocity": "velocity",
+    },
     "b2World_SetContactTuning": {
         "hertz": "contact_hertz",
         "dampingRatio": "contact_damping_ratio",
@@ -138,10 +162,17 @@ def describe(function: str, condition: str, args: tuple[Any, ...]) -> _Found:
             if _struct_name(each).endswith("Def"):
                 return _definition_field(each, fields[-1])
         return None, None
-    parameter = _PARAMETER.search(condition)
-    if parameter is None:
-        return None, None
-    return _argument(function, parameter[1], parameter[2], args)
+    # One check can cover several parameters, as a spawn's centre and radius:
+    # the one that looks wrong, else the first.
+    found = [
+        _argument(function, parameter[1], parameter[2], args)
+        for parameter in _PARAMETER.finditer(condition)
+    ]
+    for field, value in found:
+        allowed = (0.0, math.inf) if field == "radius" else None
+        if field is not None and _refused(value, allowed):
+            return field, value
+    return found[0] if found else (None, None)
 
 
 def _struct_name(value: Any) -> str:

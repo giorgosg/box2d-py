@@ -138,7 +138,10 @@ _UNCHECKED = re.compile(r"_(Get|Is)[A-Z]|^b2(Get|Default|Is)[A-Z]")
 
 
 #: Getters that check their input all the same.
-_CHECKED_GETTERS = {"b2MotionLockJoint_IsLinearLockEnabled"}
+_CHECKED_GETTERS = {
+    "b2MotionLockJoint_IsLinearLockEnabled",
+    "b2Fluid_GetDrawParticles",
+}
 
 
 def is_checked(name: str) -> bool:
