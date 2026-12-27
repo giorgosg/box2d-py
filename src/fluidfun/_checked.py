@@ -29,7 +29,7 @@ from typing import Any, Callable, NoReturn, Optional
 
 from ._box2d import ffi, lib as _raw_lib
 
-__all__ = ["lib", "ffi", "InvalidInputError", "is_checked"]
+__all__ = ["lib", "ffi", "InvalidInputError", "is_checked", "writable"]
 
 log = logging.getLogger("fluidfun")
 
@@ -138,7 +138,10 @@ _UNCHECKED = re.compile(r"_(Get|Is)[A-Z]|^b2(Get|Default|Is)[A-Z]")
 
 
 #: Getters that check their input all the same.
-_CHECKED_GETTERS = {"b2MotionLockJoint_IsLinearLockEnabled"}
+_CHECKED_GETTERS = {
+    "b2MotionLockJoint_IsLinearLockEnabled",
+    "b2Fluid_GetDrawParticles",
+}
 
 
 def is_checked(name: str) -> bool:
@@ -182,3 +185,10 @@ class _CheckedLib:
 
 
 lib = _CheckedLib()
+
+
+def writable(buffer: Any) -> Any:
+    """``buffer`` as a C ``char[]`` for a bulk export to write into, its
+    length in bytes. Used in a ``with``, which lets go of the buffer after,
+    so a ``bytearray`` can be resized again even if the export raised."""
+    return ffi.from_buffer(buffer, require_writable=True)

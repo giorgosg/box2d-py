@@ -363,6 +363,23 @@ HELPER_DEFINITION = {
     "IsValidEmitterDef": "Emitter",
     # Box2D's own explosion definition, which has no table.
     "b2Fluid_Explode": "Explosion",
+    # The drawing calls' definitions, which are keyword arguments in Python.
+    "b2Fluid_GetDrawParticles": "FluidDraw",
+    "b2Fluid_BuildSurface": "FluidSurface",
+    "b2Liquid_SpawnParticles": "ParticleSpawn",
+    "AddParticles": "ParticleSpawn",  # its helper
+}
+
+#: What liquid.spawn_particles() calls, and what it takes: the arrays of a
+#: FluidParticles, and the springs.
+PARTICLES = {"b2Liquid_SpawnParticles", "AddParticles"}
+SPAWNED = {*fluidfun.fluid.PARTICLE_FIELDS, "springs"}
+
+#: The Python method each definition without a table is the arguments of.
+ARGUMENTS_OF = {
+    "b2Fluid_Explode": fluidfun.Fluid.explode,
+    "b2Fluid_GetDrawParticles": fluidfun.Fluid.write_draw_particles,
+    "b2Fluid_BuildSurface": fluidfun.Fluid.build_surface,
 }
 
 #: fluidfun's tuning checks, through a pointer to def->tuning.
@@ -462,8 +479,10 @@ def test_every_definition_check_has_an_answer(function, parameters, condition):
         assert field is None
     elif function == "b2CreateWorld":
         assert field == ("gravity" if "gravity" in condition else None)
-    elif function == "b2Fluid_Explode":
-        assert field in inspect.signature(fluidfun.Fluid.explode).parameters
+    elif function in ARGUMENTS_OF:
+        assert field in inspect.signature(ARGUMENTS_OF[function]).parameters
+    elif function in PARTICLES:
+        assert field in SPAWNED
     else:
         table = _structs[_struct_name(definition_of(function))]
         assert field in {each.name for each in table.fields()}
@@ -477,7 +496,9 @@ def test_every_argument_check_has_an_answer(function, parameters, condition):
         assert field is None
         return
     assert isinstance(field, str)
-    if function not in NOT_BOUND and python_class(function):
+    if function in PARTICLES:
+        assert field in SPAWNED
+    elif function not in NOT_BOUND and python_class(function):
         assert field in names_of(python_class(function))
     # The value must be the argument the check is about, not its neighbour.
     parameter, member = _PARAMETER.search(condition).groups()

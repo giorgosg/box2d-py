@@ -73,7 +73,7 @@ _ARGUMENTS: dict[str, dict[str, Optional[str]]] = {
     "b2Fluid_Remove": {
         "liquidId": "liquid",
         "region": "region",
-        "maxCount": "max_count",
+        "maxArea": "max_area",
     },
     "b2Fluid_Accelerate": {
         "liquidId": "liquid",
@@ -88,6 +88,43 @@ _ARGUMENTS: dict[str, dict[str, Optional[str]]] = {
     },
     # fluidfun: liquid.set_cohesion_between(other, cohesion).
     "b2Liquid_SetCohesionBetween": {"liquidB": "other", "cohesion": "cohesion"},
+    # fluidfun: sand.set_soaking(liquid, speed).
+    "b2Liquid_SetSoaking": {"liquidId": "liquid", "speed": "speed"},
+    "b2Liquid_SpawnBox": {
+        "lower": "lower_bound",
+        "upper": "upper_bound",
+        "velocity": "velocity",
+    },
+    "b2Liquid_SpawnCircle": {
+        "center": "center",
+        "radius": "radius",
+        "velocity": "velocity",
+    },
+    "b2Liquid_SpawnCapsule": {
+        "center1": "center1",
+        "center2": "center2",
+        "radius": "radius",
+        "velocity": "velocity",
+    },
+    "b2Liquid_SpawnPolygon": {
+        "origin": "origin",
+        "rotation": "rotation",
+        "polygon": "polygon",
+        "velocity": "velocity",
+    },
+    # The previews take what the spawns do, without the velocity.
+    "b2Liquid_PreviewBox": {"lower": "lower_bound", "upper": "upper_bound"},
+    "b2Liquid_PreviewCircle": {"center": "center", "radius": "radius"},
+    "b2Liquid_PreviewCapsule": {
+        "center1": "center1",
+        "center2": "center2",
+        "radius": "radius",
+    },
+    "b2Liquid_PreviewPolygon": {
+        "origin": "origin",
+        "rotation": "rotation",
+        "polygon": "polygon",
+    },
     "b2World_SetContactTuning": {
         "hertz": "contact_hertz",
         "dampingRatio": "contact_damping_ratio",
@@ -102,15 +139,29 @@ _LIST_OF_COUNT = {"pointCount": "vertices", "materialCount": "materials"}
 _LENGTH_OF_LIST = {"points": "pointCount", "vertices": "count"}
 
 #: The fields of definitions with no table, by C name: World's, which writes
-#: only gravity, as Box2D's defaults pass the checks on the rest, and the
-#: explosion fluidfun's b2Fluid_Explode takes, which fluid.explode() fills.
+#: only gravity, as Box2D's defaults pass the checks on the rest, and those
+#: of fluidfun's calls that take keyword arguments in Python: fluid.explode(),
+#: write_draw_particles(), build_surface() and spawn_particles().
 _NO_TABLE = {
     "gravity": "gravity",
     "position": "position",
     "radius": "radius",
     "falloff": "falloff",
     "impulsePerLength": "impulse_per_length",
+    "view": "view",
+    "fullSpeed": "full_speed",
+    "cellSize": "cell_size",
+    "threshold": "threshold",
+    "shearStresses": "shear_stresses",
+    "wetness": "wetness",
+    "ids": "ids",
+    "springs": "springs",
+    "springCount": "springs",
 }
+
+#: What b2Liquid_SpawnParticles finds of the ids and springs it was given.
+_GIVEN = {"idsDiffer": "ids", "pairsDiffer": "springs", "fewEnough": "springs"}
+_GIVEN_FIELD = re.compile(r"\bgiven\.(\w+)")
 
 #: A field of the definition passed. Where a condition names several, it is
 #: testing the last by way of the first: ``def->isLoop ? def->pointCount ...``.
@@ -132,16 +183,26 @@ def describe(function: str, condition: str, args: tuple[Any, ...]) -> _Found:
     # fluidfun checks a liquid's tuning through a pointer to it, t->stiffness
     # for def->tuning.stiffness.
     condition = _TUNING_POINTER.sub("def->tuning.", condition)
+    given = _GIVEN_FIELD.search(condition)
+    if given:
+        return _GIVEN.get(given[1]), None
     fields = _DEFINITION_FIELD.findall(condition)
     if fields:
         for each in args:
             if _struct_name(each).endswith("Def"):
                 return _definition_field(each, fields[-1])
         return None, None
-    parameter = _PARAMETER.search(condition)
-    if parameter is None:
-        return None, None
-    return _argument(function, parameter[1], parameter[2], args)
+    # One check can cover several parameters, as a spawn's centre and radius:
+    # the one that looks wrong, else the first.
+    found = [
+        _argument(function, parameter[1], parameter[2], args)
+        for parameter in _PARAMETER.finditer(condition)
+    ]
+    for field, value in found:
+        allowed = (0.0, math.inf) if field == "radius" else None
+        if field is not None and _refused(value, allowed):
+            return field, value
+    return found[0] if found else (None, None)
 
 
 def _struct_name(value: Any) -> str:

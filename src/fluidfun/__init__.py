@@ -82,6 +82,9 @@ from .fluid import (
     FluidBodyState,
     FluidEvents,
     FluidSensorEvent,
+    FluidSprings,
+    FluidSurface,
+    FluidSurfacePart,
     Region,
     PARTICLE_FIELDS,
     Fluid,
@@ -92,7 +95,7 @@ from .fluid import (
     LiquidDef,
 )
 from .snapshot import Snapshot
-from .records import MOVE_RECORD, MoveFlags
+from .records import DRAW_PARTICLE_RECORD, MOVE_RECORD, MoveFlags
 from ._checked import InvalidInputError
 from ._version import find_version as _find_version
 
@@ -196,6 +199,7 @@ __all__ = [
     "DefField",
     "def_from_dict",
     # records
+    "DRAW_PARTICLE_RECORD",
     "MOVE_RECORD",
     "MoveFlags",
     # errors
@@ -211,6 +215,9 @@ __all__ = [
     "FluidBodyState",
     "FluidEvents",
     "FluidSensorEvent",
+    "FluidSprings",
+    "FluidSurface",
+    "FluidSurfacePart",
     "Region",
     "PARTICLE_FIELDS",
     "Fluid",

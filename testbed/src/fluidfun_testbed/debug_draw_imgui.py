@@ -24,7 +24,13 @@ from fluidfun import AABB, Vec2
 from fluidfun.debug_draw import Color, DebugDraw
 
 from .camera import Camera
-from .liquid_colors import particle_arrays
+from .liquid_colors import (
+    LIQUID_RGBA,
+    RADIUS_SCALE,
+    grain_colors,
+    grain_records,
+    outline_color,
+)
 from .testbed_state import state
 
 # The draw-list bits that switch anti-aliasing, in whichever spelling this
@@ -359,24 +365,62 @@ class ImGuiDebugDraw(DebugDraw):
             self.to_screen(Vec2(p1)), self.to_screen(Vec2(p2)), pack_color(color)
         )
 
-    def draw_particles(self, particles):
-        """Draw a fluid's particles, from a ``FluidParticles`` with at least
-        positions, sizes and liquids read: a filled circle each."""
-        positions, radii, colors = particle_arrays(particles)
-        lower_x, lower_y = self._lower.x, self._lower.y
-        sx, sy = self._scale_x, self._scale_y
-        xs = self._origin_x + (positions[:, 0] - lower_x) * sx
-        ys = self._origin_y + self._height - (positions[:, 1] - lower_y) * sy
-        pixel_radii = np.maximum(1.0, radii * sx)
+    def draw_liquid(self, frame):
+        """Draw a LiquidFrame: its surface, then its grains over it."""
+        self._draw_surface(frame.surface)
+        self._draw_grains(frame)
+
+    def _to_screen_arrays(self, x, y):
+        """World x and y arrays as imgui screen positions."""
+        xs = self._origin_x + (x - self._lower.x) * self._scale_x
+        ys = self._origin_y + self._height - (y - self._lower.y) * self._scale_y
+        return xs, ys
+
+    def _screen_points(self, values):
+        """An ``array.array`` of x and y in turn, as screen (x, y) pairs."""
+        points = np.frombuffer(values, dtype=np.float32).reshape(-1, 2)
+        xs, ys = self._to_screen_arrays(points[:, 0], points[:, 1])
+        return list(zip(xs.tolist(), ys.tolist()))
+
+    def _draw_surface(self, surface):
+        draw_list = self._draw_list
+        # An anti-aliased edge on every triangle would show the seams between
+        # them; the outline smooths the edge that matters.
+        flags = int(draw_list.flags)
+        draw_list.flags = flags & ~_AA_FILL
+        corners = self._screen_points(surface.vertices)
+        add = draw_list.add_triangle_filled
+        for part in surface.parts:
+            fill = pack_color(Color(*map(int, LIQUID_RGBA[part.liquid.index])))
+            end = part.first_vertex + part.vertex_count
+            for i in range(part.first_vertex, end, 3):
+                add(corners[i], corners[i + 1], corners[i + 2], fill)
+        draw_list.flags = flags
+
+        points = self._screen_points(surface.points)
+        for part in surface.parts:
+            line = pack_color(Color(*outline_color(LIQUID_RGBA[part.liquid.index])))
+            for i in range(part.first_loop, part.first_loop + part.loop_count):
+                first, count = surface.loops[2 * i], surface.loops[2 * i + 1]
+                draw_list.add_polyline(
+                    points[first : first + count],
+                    line,
+                    thickness=1.0,
+                    flags=imgui.ImDrawFlags_.closed,
+                )
+
+    def _draw_grains(self, frame):
+        """A filled circle each."""
+        records = grain_records(frame)
+        colors = grain_colors(records, frame.sands).astype(np.uint32)
+        xs, ys = self._to_screen_arrays(records["x"], records["y"])
+        radii = np.maximum(1.0, records["size"] * (0.5 * RADIUS_SCALE * self._scale_x))
         packed = (
-            colors[:, 0].astype(np.uint32)
-            | colors[:, 1].astype(np.uint32) << 8
-            | colors[:, 2].astype(np.uint32) << 16
-            | colors[:, 3].astype(np.uint32) << 24
+            colors[:, 0] | colors[:, 1] << 8 | colors[:, 2] << 16 | colors[:, 3] << 24
         )
         add = self._draw_list.add_circle_filled
         for x, y, r, c in zip(
-            xs.tolist(), ys.tolist(), pixel_radii.tolist(), packed.tolist()
+            xs.tolist(), ys.tolist(), radii.tolist(), packed.tolist()
         ):
             add((x, y), r, c, 8)
 

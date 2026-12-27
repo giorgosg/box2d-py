@@ -2,7 +2,7 @@
 
 import numpy as np
 
-from fluidfun import MAX_LIQUIDS
+from fluidfun import DRAW_PARTICLE_RECORD, MAX_LIQUIDS
 
 #: One RGBA colour a liquid, by :attr:`fluidfun.Liquid.index`: water first,
 #: then colours far enough apart to tell two liquids side by side.
@@ -26,16 +26,46 @@ LIQUID_RGBA = np.array(
 RADIUS_SCALE = 1.25
 
 
-def particle_arrays(particles):
-    """Positions (n, 2), radii (n,) and colours (n, 4) to draw ``particles``.
+#: Sand's colour, dry and soaked. Every sand is drawn in these.
+SAND_RGBA = (0xE2, 0xBE, 0x7C, 0xFF)
+WET_SAND_RGBA = (0x8A, 0x65, 0x3A, 0xFF)
 
-    Views on the readout's own buffers where it can, so a frame copies the
-    particles once, into the vertex buffer.
-    """
-    count = particles.count
-    positions = np.frombuffer(particles.positions, dtype=particles.positions.typecode)
-    positions = positions[: 2 * count].reshape(count, 2)
-    radii = np.frombuffer(particles.sizes, dtype=particles.sizes.typecode)[:count]
-    radii = radii * (0.5 * RADIUS_SCALE)
-    liquids = np.frombuffer(particles.liquids, dtype=np.uint8)[:count]
-    return positions, radii, LIQUID_RGBA[liquids]
+#: How far apart in brightness the lightest and darkest grains of sand are.
+SAND_GRAININESS = 0.35
+
+_RECORD = np.dtype(DRAW_PARTICLE_RECORD.numpy)
+
+
+def grain_records(frame):
+    """A LiquidFrame's grains as a numpy array of records, without a copy."""
+    return np.frombuffer(frame.grains, dtype=_RECORD, count=frame.grain_count)
+
+
+def looks(sands):
+    """How to draw each liquid's particles, by its index: the colours dry and
+    wet, each (n, 4) from 0 to 1, and how much its grains differ in shade."""
+    dry = LIQUID_RGBA.astype(np.float32) / 255
+    wet = dry.copy()
+    graininess = np.zeros(len(dry), np.float32)
+    for index in sands:
+        dry[index] = np.divide(SAND_RGBA, 255)
+        wet[index] = np.divide(WET_SAND_RGBA, 255)
+        graininess[index] = SAND_GRAININESS
+    return dry, wet, graininess
+
+
+def grain_colors(records, sands):
+    """Each record's colour, (n, 4) bytes: what the GL shader works out."""
+    dry, wet, graininess = looks(sands)
+    liquids = records["liquid"]
+    share = (records["wetness"] / np.float32(255))[:, None]
+    color = dry[liquids] * (1 - share) + wet[liquids] * share
+    shade = 1 + graininess[liquids] * (records["grain"] / np.float32(255) - 0.5)
+    color[:, :3] *= shade[:, None]
+    return (np.clip(color, 0, 1) * 255 + 0.5).astype(np.uint8)
+
+
+def outline_color(rgba):
+    """The line around a liquid of this colour: paler, and opaque."""
+    r, g, b, _ = (int(value) for value in rgba)
+    return tuple((value + 255) // 2 for value in (r, g, b)) + (255,)

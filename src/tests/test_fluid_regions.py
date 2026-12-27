@@ -11,6 +11,7 @@ from fluidfun import (
     MAX_EMITTERS,
     DestroyedError,
     EmitterDef,
+    FluidAmount,
     InvalidInputError,
     LiquidDef,
     ShapeProxy,
@@ -85,17 +86,18 @@ def test_a_region_is_an_aabb_a_shape_or_a_proxy(fluid):
 
 def test_remove_takes_the_particles_inside(fluid):
     _, count = block_of(fluid)
+    held = fluid.measure(LEFT)
     gone = fluid.remove(LEFT)
-    assert 0 < gone < count
-    assert fluid.particle_count == count - gone
-    assert fluid.remove(LEFT) == 0
+    assert gone == held and 0 < gone.count < count
+    assert fluid.particle_count == count - gone.count
+    assert fluid.remove(LEFT) == FluidAmount()
 
 
 def test_remove_can_take_one_liquid(fluid):
     water, count = block_of(fluid)
     oil, _ = block_of(fluid, LiquidDef.oil())
     total = fluid.particle_count
-    assert fluid.remove(BLOCK, liquid=oil) == total - count
+    assert fluid.remove(BLOCK, liquid=oil).count == total - count
     particles = fluid.read_particles()
     assert set(particles.liquids) == {water.index}
 
@@ -103,9 +105,27 @@ def test_remove_can_take_one_liquid(fluid):
 def test_remove_can_be_capped_and_leaves_other_ids(fluid):
     block_of(fluid)
     before = set(fluid.read_particles().ids)
-    assert fluid.remove(BLOCK, max_count=10) == 10
+    each = fluid.measure(BLOCK).area / len(before)
+    assert fluid.remove(BLOCK, max_area=0.5 * each) == FluidAmount()
+    gone = fluid.remove(BLOCK, max_area=10.5 * each)
+    assert gone.count == 10 and gone.area == pytest.approx(10 * each)
     after = set(fluid.read_particles().ids)
     assert after < before and len(before - after) == 10
+
+
+def test_remove_takes_nothing_at_zero_or_below(fluid):
+    # As when a pump's pipe is already full.
+    block_of(fluid)
+    assert fluid.remove(BLOCK, max_area=0) == FluidAmount()
+    assert fluid.remove(BLOCK, max_area=-1) == FluidAmount()
+
+
+def test_a_cap_that_is_not_finite_is_refused(fluid):
+    _, count = block_of(fluid)
+    with pytest.raises(InvalidInputError) as info:
+        fluid.remove(BLOCK, max_area=math.inf)
+    assert (info.value.field, info.value.value) == ("max_area", math.inf)
+    assert fluid.particle_count == count
 
 
 # -- pushing -----------------------------------------------------------------------
@@ -149,7 +169,7 @@ def test_a_bad_push_names_its_argument(fluid):
     assert info.value.field == "velocity_change"
     with pytest.raises(InvalidInputError) as info:
         fluid.blend_velocity(BLOCK, (0, 0), math.inf)
-    assert info.value.field in ("velocity", "share")
+    assert (info.value.field, info.value.value) == ("share", math.inf)
 
 
 def test_pushed_liquid_moves_in_the_next_step(world, fluid):
@@ -230,10 +250,55 @@ def test_a_disabled_emitter_emits_nothing(world, fluid):
     assert fluid.particle_count > 0
 
 
+def test_an_emitter_stops_when_its_area_is_poured(world, fluid):
+    water = fluid.create_liquid()
+    tap = water.create_emitter(
+        point1=(0, 0), point2=(0.5, 0), velocity=(0, -2), area=0.2
+    )
+    assert tap.area == pytest.approx(0.2)
+    run(world, 60)
+    # What is left is less than a particle.
+    particle = 0.866 * fluid.particle_spacing**2
+    assert 0 <= tap.area < particle * 1.001
+    everywhere = AABB((-100, -100), (100, 100))
+    poured = fluid.measure(everywhere).area
+    assert poured + tap.area == pytest.approx(0.2, rel=1e-3)
+    tap.area += 0.1
+    run(world, 60)
+    assert fluid.measure(everywhere).area == pytest.approx(0.3, abs=particle)
+
+
+def test_a_pump_neither_makes_nor_loses_liquid(world, fluid):
+    water, _ = block_of(fluid)
+    everywhere = AABB((-100, -100), (100, 100))
+    total = fluid.measure(everywhere).area
+    outlet = water.create_emitter(
+        point1=(0, 3), point2=(0.5, 3), velocity=(0, 2), area=0
+    )
+    pumped = 0.0
+    for _ in range(30):
+        taken = fluid.remove(LEFT, water, max_area=0.2 - outlet.area).area
+        outlet.area += taken
+        pumped += taken
+        world.step(1 / 60, 4)
+    assert pumped > 0.2
+    now = fluid.measure(everywhere).area + outlet.area
+    assert now == pytest.approx(total, rel=1e-3)
+
+
+def test_a_negative_area_is_refused(fluid):
+    water = fluid.create_liquid()
+    with pytest.raises(InvalidInputError) as info:
+        water.create_emitter(area=-1)
+    assert (info.value.field, info.value.value) == ("area", -1.0)
+
+
 def test_an_emitter_reads_back_and_changes(world, fluid):
     water = fluid.create_liquid()
     cart = world.new_body().dynamic().position(3, 3).box(0.5, 0.5).build()
-    made = EmitterDef(body=cart, point1=(0, 0.3), point2=(0.2, 0.3), velocity=(0, 2))
+    made = EmitterDef(
+        body=cart, point1=(0, 0.3), point2=(0.2, 0.3), velocity=(0, 2), area=1.5
+    )
     hose = water.create_emitter(made)
     assert hose.to_def() == made and hose.to_def().body is cart
     fixed = EmitterDef(point1=(1, 1), point2=(2, 1), velocity=(0, -1))
