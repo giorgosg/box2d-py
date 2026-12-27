@@ -6,7 +6,7 @@ import sys
 import traceback
 from types import MappingProxyType
 
-from ._checked import lib, ffi
+from ._checked import lib, ffi, writable
 
 #: Whether World(threads=N) can run on more than one thread. Box2D brings its
 #: own thread pool, so that is everywhere but WebAssembly, where the browser
@@ -99,13 +99,6 @@ from typing import (
     TypeVar,
     Union,
 )
-
-
-def _writable(buffer: Any) -> Any:
-    """``buffer`` as a C ``char[]`` for a bulk export to write into, its
-    length in bytes. Used in a ``with``, which lets go of the buffer after,
-    so a ``bytearray`` can be resized again even if the export raised."""
-    return ffi.from_buffer(buffer, require_writable=True)
 
 
 @dataclass
@@ -2133,7 +2126,7 @@ class World(FixedAttributes):
         0, as :meth:`get_body_events` lists nothing then: the moves are the
         step's, and the step has not finished.
         """
-        with _writable(buffer) as view:
+        with writable(buffer) as view:
             return lib.b2py_WriteMoves(self._world_id, view, len(view))
 
     def write_transforms(
@@ -2171,7 +2164,7 @@ class World(FixedAttributes):
             if not self._bodies.holds(body, body_id):
                 raise ValueError(f"{body!r} belongs to another world")
             ids.append(body_id)
-        with _writable(buffer) as view:
+        with writable(buffer) as view:
             return lib.b2py_WriteTransforms(
                 ffi.new("b2BodyId[]", ids), len(ids), view, len(view)
             )

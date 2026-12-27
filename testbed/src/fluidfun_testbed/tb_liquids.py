@@ -6,7 +6,7 @@ from fluidfun import AABB, Color, LiquidDef
 
 from .base_test import UI, BaseTest
 
-#: Text over the liquid: the particles are drawn under everything else.
+#: Text over the liquid, which is drawn under everything else.
 LABEL = Color(255, 255, 255, 255)
 
 
@@ -141,6 +141,46 @@ class TapAndDrain(BaseTest, category="Liquids", name="Tap and Drain"):
         held = self.fluid.get_sensor_area(self.gauge)
         level = held / 0.5
         return f"{fluid_status(self.fluid)}   gauge: {level:.2f} m of 1.5"
+
+
+class SandAndWater(BaseTest, category="Liquids", name="Sand and Water"):
+    """A heap of sand, with water poured over it.
+
+    Sand is a liquid with a friction angle, so it comes to rest as a heap
+    rather than lying flat. This sand is porous too: set_soaking lets the water
+    into it, where it darkens the grains it fills, and soaked sand holds a
+    gentler slope than dry, so the heap slumps. Turn the water off, or drag
+    the ball through the heap. The testbed draws sand grain by grain and the
+    water as a smooth shape; "Liquid as particles" in the Draw menu draws both
+    as particles.
+    """
+
+    camera_center = (0, 2)
+    camera_zoom = 3.5
+
+    pouring = UI.bool(True, label="Water")
+
+    def setup(self):
+        tank(self.world, 7, 3)
+        self.fluid = self.world.create_fluid(particle_spacing=0.06)
+        water = self.fluid.create_liquid()
+        sand = self.fluid.create_liquid(LiquidDef.sand(), porosity=0.4)
+        sand.set_soaking(water, 1.0)
+        sand.spawn_box((-1.3, 0), (1.3, 1.9))
+        self.tap = water.create_emitter(
+            point1=(-0.6, 5), point2=(-0.4, 5), velocity=(0, -2), area=3.0
+        )
+        self.tap.enabled = self.pouring
+        self.world.new_body().dynamic().position(2.6, 0.3).circle(
+            0.3, density=2
+        ).build()
+
+    @pouring.callback
+    def on_pouring(self, key, value):
+        self.tap.enabled = value
+
+    def status(self):
+        return f"{fluid_status(self.fluid)}   water left: {self.tap.area:.2f} m²"
 
 
 class OilAndWater(BaseTest, category="Liquids", name="Oil and Water"):

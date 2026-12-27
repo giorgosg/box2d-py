@@ -163,3 +163,57 @@ integer, is drawn in that colour instead:
     >>> world.draw(colours)
     >>> colours.colours[0.5], colours.colours[0.75]  # the ball, pink, and the marked circle
     ('0xffc0cb', '0xff00')
+
+Liquids
+-------
+
+Debug drawing does not cover liquids. The fluid gives you what drawing them
+needs in two forms, each made in C in one call.
+
+:meth:`Fluid.build_surface <fluidfun.fluid.Fluid.build_surface>` joins the
+particles into smooth shapes: triangles to fill, and outlines to draw a line
+along. That suits anything that flows:
+
+.. code-block:: python
+
+    >>> from fluidfun import AABB, LiquidDef
+    >>> fluid = world.create_fluid()
+    >>> water = fluid.create_liquid()
+    >>> sand = fluid.create_liquid(LiquidDef.sand())
+    >>> _ = water.spawn_box((10, 0), (11, 1))
+    >>> _ = sand.spawn_box((12, 0), (13, 1))
+    >>> view = AABB((8, -2), (15, 3))
+    >>> surface = fluid.build_surface(view=view, liquids=[water])
+    >>> for part in surface.parts:
+    ...     part.liquid is water, part.vertex_count % 3, part.loop_count
+    (True, 0, 1)
+
+``surface.vertices`` and ``surface.points`` are ``array.array``\ s of 32-bit
+floats, x and y in turn, which can go to a vertex buffer as they are. A part
+says which of them are its liquid's.
+
+Sand looks better grain by grain.
+:meth:`Fluid.write_draw_particles <fluidfun.fluid.Fluid.write_draw_particles>`
+writes a 16-byte :data:`~fluidfun.records.DRAW_PARTICLE_RECORD` for each particle
+into a buffer of yours, ready to be drawn as points or as instances of a quad:
+
+.. code-block:: python
+
+    >>> from fluidfun import DRAW_PARTICLE_RECORD
+    >>> buffer = bytearray(DRAW_PARTICLE_RECORD.itemsize * fluid.particle_count)
+    >>> count = fluid.write_draw_particles(buffer, view=view, liquids=[sand])
+    >>> 0 < count < fluid.particle_count
+    True
+
+A record holds the position, the size, the liquid's index, and three numbers
+from 0 to 255 to colour it by: how wet it is, how fast it moves, and a shade
+of its own.
+
+- **Pass the view**, and liquid outside it costs next to nothing.
+- **Draw again only when something changed.** While
+  :attr:`Fluid.change_count <fluidfun.fluid.Fluid.change_count>` stays the
+  same, as it does once all the liquid sleeps, what you made last still holds.
+- **Pass the last surface back in** as ``out`` to reuse its memory.
+
+The testbed draws its liquid scenes this way, with OpenGL in ``draw.py`` and
+without it in ``debug_draw_imgui.py``.

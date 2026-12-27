@@ -30,9 +30,9 @@ import array
 import dataclasses
 import math
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Any, Optional, Union
+from typing import TYPE_CHECKING, Any, Iterable, Optional, Union
 
-from ._checked import ffi, lib
+from ._checked import ffi, lib, writable
 from ._fixed_attributes import FixedAttributes
 from .accessors import B2Accessor, b2_bool, b2_float, b2_int
 from .defdata import NON_NEGATIVE, DefData, _f, _short_values
@@ -40,6 +40,7 @@ from .lifetime import IdRef, _IdTable, is_live, join_world, raw_id
 from .body import Body
 from .math import AABB, Rot, Vec2, VectorLike
 from .query import ShapeProxy
+from .records import DRAW_PARTICLE_RECORD
 from .shape import Shape
 
 if TYPE_CHECKING:
@@ -57,6 +58,8 @@ __all__ = [
     "FluidBodyState",
     "FluidEvents",
     "FluidSensorEvent",
+    "FluidSurface",
+    "FluidSurfacePart",
     "Region",
     "Fluid",
     "FluidDef",
@@ -576,6 +579,90 @@ _PARTICLE_ARRAYS = (
 PARTICLE_FIELDS = tuple(name for name, _, _ in _PARTICLE_ARRAYS)
 
 
+def _copy_into(target: "array.array[Any]", source: Any, length: int) -> None:
+    """Make ``target`` the ``length`` values at ``source``, in the memory it
+    has if that is enough."""
+    if length == 0 or source == ffi.NULL:
+        del target[:]
+        return
+    if len(target) > length:
+        del target[length:]
+    elif len(target) < length:
+        target.frombytes(bytes(target.itemsize * (length - len(target))))
+    ffi.memmove(ffi.from_buffer(target), source, length * target.itemsize)
+
+
+@dataclass
+class FluidSurfacePart:
+    """One liquid's part of a :class:`FluidSurface`.
+
+    Attributes:
+        liquid: The liquid.
+        first_vertex: The first corner of its triangles.
+        vertex_count: How many corners they have, three each.
+        first_loop: Its first outline.
+        loop_count: How many outlines it has.
+    """
+
+    liquid: "Liquid"
+    first_vertex: int
+    vertex_count: int
+    first_loop: int
+    loop_count: int
+
+
+@dataclass
+class FluidSurface:
+    """The liquids as filled shapes, copied out of the fluid by
+    :meth:`Fluid.build_surface`.
+
+    The arrays are ``array.array``\\ s that Python owns, points as x and y in
+    turn, relative to the origin asked for: ``numpy.frombuffer(s.vertices,
+    numpy.float32).reshape(-1, 2)`` sees them without copying.
+
+    Attributes:
+        parts: Each liquid that has any surface, by :attr:`Liquid.index`.
+        vertices: The corners of every liquid's triangles, three each,
+            counter-clockwise.
+        loops: The outlines: for each its first point and how many it has, in
+            turn. See :meth:`outline`.
+        points: The outlines' points.
+        cell_size: The side of the grid's cells it was cut along.
+    """
+
+    parts: list[FluidSurfacePart] = dataclasses.field(default_factory=list)
+    vertices: "array.array[float]" = dataclasses.field(
+        default_factory=lambda: _empty("f")
+    )
+    loops: "array.array[int]" = dataclasses.field(
+        default_factory=lambda: _empty(_INT_CODES[ffi.sizeof("int")])
+    )
+    points: "array.array[float]" = dataclasses.field(
+        default_factory=lambda: _empty("f")
+    )
+    cell_size: float = 0.0
+
+    @property
+    def vertex_count(self) -> int:
+        """How many corners the triangles have, over every liquid."""
+        return len(self.vertices) // 2
+
+    @property
+    def loop_count(self) -> int:
+        """How many outlines there are, over every liquid."""
+        return len(self.loops) // 2
+
+    def outline(self, index: int) -> list[Vec2]:
+        """The points of the outline at ``index``, which closes from the last
+        to the first. The liquid is on its left: it goes counter-clockwise
+        around liquid, and clockwise around a hole in it."""
+        if not 0 <= index < self.loop_count:
+            raise IndexError(f"outline {index} out of range 0..{self.loop_count}")
+        first, count = self.loops[2 * index], self.loops[2 * index + 1]
+        xy = self.points[2 * first : 2 * (first + count)]
+        return [Vec2(x, y) for x, y in zip(xy[::2], xy[1::2])]
+
+
 @dataclass
 class FluidBodyState:
     """What the liquid did to a body over the last step, fluidfun's
@@ -955,18 +1042,200 @@ class Fluid(FixedAttributes):
         result.rest_density = particles.restDensity
         for name, c_name, per in _PARTICLE_ARRAYS:
             target = getattr(result, name)
-            source = getattr(particles, c_name)
             # Null for what no liquid of the fluid has had, as wetness.
-            if name not in wanted or count == 0 or source == ffi.NULL:
-                del target[:]
-                continue
-            length = count * per
-            if len(target) > length:
-                del target[length:]
-            elif len(target) < length:
-                target.frombytes(bytes(target.itemsize * (length - len(target))))
-            ffi.memmove(ffi.from_buffer(target), source, length * target.itemsize)
+            source = getattr(particles, c_name)
+            _copy_into(target, source, count * per if name in wanted else 0)
         return result
+
+    # -- drawing -------------------------------------------------------------------
+
+    def write_draw_particles(
+        self,
+        buffer: Any,
+        *,
+        origin: VectorLike = (0, 0),
+        view: Optional[AABB] = None,
+        liquids: Optional[Iterable["Liquid"]] = None,
+        full_speed: Optional[float] = None,
+    ) -> int:
+        """Write what drawing each particle needs into ``buffer``, as packed
+        records ready for the GPU.
+
+        Each is a :data:`~fluidfun.records.DRAW_PARTICLE_RECORD`, 16 bytes: an
+        instance of a quad, or a point. Sand looks best drawn this way, grain
+        by grain; for liquid as a smooth shape see :meth:`build_surface`.
+
+        Args:
+            buffer: Anything writable with the buffer protocol: a
+                ``bytearray``, a mapped GPU buffer, a numpy array of
+                ``np.dtype(DRAW_PARTICLE_RECORD.numpy)``.
+            origin: The point of the world that positions are relative to,
+                such as the camera's in a large world.
+            view: The part of the world to draw, relative to ``origin``;
+                everything when None.
+            liquids: The liquids to draw; every one when None, and none if
+                it is empty.
+            full_speed: The speed that is 255 in a record's ``speed``, 8 m/s
+                when None.
+
+        Returns:
+            int: How many records were written, in no order to rely on. The
+            particles that do not fit are left out: room for
+            :attr:`particle_count` is always enough.
+
+        Raises:
+            InvalidInputError: If ``view`` is not a valid box, or
+                ``full_speed`` is not above zero.
+            BufferError: If ``buffer`` is read-only.
+            ValueError: If ``buffer`` is not contiguous, or one of ``liquids``
+                belongs to another fluid.
+
+        Example:
+            >>> import struct
+            >>> from fluidfun import DRAW_PARTICLE_RECORD, World
+            >>> fluid = World().create_fluid()
+            >>> _ = fluid.create_liquid().spawn_box((0, 0), (1, 1))
+            >>> buffer = bytearray(DRAW_PARTICLE_RECORD.itemsize * fluid.particle_count)
+            >>> fluid.write_draw_particles(buffer) == fluid.particle_count
+            True
+            >>> record = struct.unpack_from(DRAW_PARTICLE_RECORD.struct, buffer)
+            >>> x, y, size, liquid, wetness, speed, grain = record
+            >>> liquid, wetness, speed
+            (0, 0, 0)
+        """
+        fluid_id = self._fluid_id
+        draw_def = ffi.new("b2FluidDrawDef*", lib.b2DefaultFluidDrawDef())
+        ids = self._choose(draw_def, origin, view, liquids)
+        if full_speed is not None:
+            draw_def.fullSpeed = full_speed
+        with writable(buffer) as room:
+            capacity = len(room) // DRAW_PARTICLE_RECORD.itemsize
+            if ids is not None and len(ids) == 0:
+                capacity = 0  # C would take no liquids for every liquid
+            records = ffi.cast("b2FluidDrawParticle*", room)
+            return lib.b2Fluid_GetDrawParticles(fluid_id, draw_def, records, capacity)
+
+    def build_surface(
+        self,
+        out: Optional[FluidSurface] = None,
+        *,
+        origin: VectorLike = (0, 0),
+        view: Optional[AABB] = None,
+        liquids: Optional[Iterable["Liquid"]] = None,
+        cell_size: Optional[float] = None,
+        threshold: Optional[float] = None,
+        triangles: bool = True,
+        outlines: bool = True,
+    ) -> FluidSurface:
+        """The liquids as they are now, joined into smooth shapes: triangles
+        to fill them with, and outlines to draw a line along.
+
+        Call it between steps, once a frame; while :attr:`change_count` stays
+        the same the last one still holds. It takes time by how much liquid is
+        in the view.
+
+        Args:
+            out: A :class:`FluidSurface` to copy into, reusing its arrays,
+                which is what a renderer wants.
+            origin: The point of the world that everything in the result is
+                relative to, such as the camera's in a large world.
+            view: The part of the world to draw, relative to ``origin``.
+                Liquid out of reach of it is left out, which saves its time.
+                Everything when None.
+            liquids: The liquids to draw; every one when None, and none if
+                it is empty. Those drawn together share their edges where they
+                meet. Leave out sand, which looks better as grains (see
+                :meth:`write_draw_particles`), and draw liquids that should
+                lie over each other in a call each.
+            cell_size: The side of the grid's cells it is cut along: smaller
+                is smoother and takes longer, by the square of it. Half of
+                :attr:`particle_spacing` when None, and never less than a
+                sixteenth of that.
+            threshold: How much liquid counts as inside, with 1 in the middle
+                of liquid at rest. Lower is fatter and joins drops sooner.
+                0.35 when None.
+            triangles: Whether to work out the triangles.
+            outlines: Whether to work out the outlines.
+
+        Returns:
+            FluidSurface: ``out``, or a new one.
+
+        Raises:
+            InvalidInputError: If ``view`` is not a valid box, ``cell_size``
+                is negative or ``threshold`` is not above zero.
+            ValueError: If one of ``liquids`` belongs to another fluid.
+
+        Example:
+            >>> from fluidfun import World
+            >>> fluid = World().create_fluid()
+            >>> water = fluid.create_liquid()
+            >>> _ = water.spawn_box((0, 0), (1, 1))
+            >>> surface = fluid.build_surface()
+            >>> [part.liquid is water for part in surface.parts]
+            [True]
+            >>> surface.vertex_count > 0, surface.loop_count
+            (True, 1)
+        """
+        fluid_id = self._fluid_id
+        surface_def = ffi.new("b2FluidSurfaceDef*", lib.b2DefaultFluidSurfaceDef())
+        ids = self._choose(surface_def, origin, view, liquids)
+        if cell_size is not None:
+            surface_def.cellSize = cell_size
+        if threshold is not None:
+            surface_def.threshold = threshold
+        # C would take no liquids for every liquid. It is called all the same,
+        # with nothing to work out, to check the rest.
+        some = ids is None or len(ids) > 0
+        surface_def.triangles = triangles and some
+        surface_def.outlines = outlines and some
+        surface = lib.b2Fluid_BuildSurface(fluid_id, surface_def)
+        result = out if out is not None else FluidSurface()
+        result.cell_size = surface.cellSize
+        result.parts = (
+            [
+                FluidSurfacePart(
+                    self._liquids.find(part.liquidId),
+                    part.firstVertex,
+                    part.vertexCount,
+                    part.firstLoop,
+                    part.loopCount,
+                )
+                for part in ffi.unpack(surface.parts, surface.partCount)
+            ]
+            if surface.partCount
+            else []
+        )
+        _copy_into(result.vertices, surface.vertices, 2 * surface.vertexCount)
+        _copy_into(result.loops, surface.loops, 2 * surface.loopCount)
+        _copy_into(result.points, surface.points, 2 * surface.pointCount)
+        return result
+
+    def _choose(
+        self,
+        draw_def: Any,
+        origin: VectorLike,
+        view: Optional[AABB],
+        liquids: Optional[Iterable["Liquid"]],
+    ) -> Any:
+        """Write what the two drawing calls share into their definition.
+
+        Returns the array of ``liquids``' ids, None for every liquid. The
+        definition only points at it, so the caller keeps it until the call
+        is made."""
+        draw_def.origin = _pos(origin)
+        if view is not None:
+            draw_def.view = view.b2AABB[0]
+        if liquids is None:
+            return None
+        ids = []
+        for liquid in liquids:
+            ids.append(liquid._liquid_id)  # raises once the liquid is gone
+            if liquid._fluid is not self:
+                raise ValueError(f"{liquid!r} belongs to another fluid")
+        array_of_ids = ffi.new("b2LiquidId[]", ids)
+        draw_def.liquids = array_of_ids
+        draw_def.liquidCount = len(ids)
+        return array_of_ids
 
     # -- acting on a region ------------------------------------------------------
     #
