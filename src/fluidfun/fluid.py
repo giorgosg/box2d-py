@@ -30,6 +30,7 @@ import array
 import dataclasses
 import math
 from dataclasses import dataclass
+from itertools import compress
 from typing import TYPE_CHECKING, Any, Iterable, Optional, Union
 
 from ._checked import ffi, lib, writable
@@ -58,6 +59,7 @@ __all__ = [
     "FluidBodyState",
     "FluidEvents",
     "FluidSensorEvent",
+    "FluidSprings",
     "FluidSurface",
     "FluidSurfacePart",
     "Region",
@@ -491,8 +493,9 @@ class FluidParticles:
     :meth:`Fluid.read_particles`.
 
     Each array holds one value per particle, at the same index in every
-    array, except ``positions``, which holds two: x and y, in turn, and
-    ``wetness``, which is empty in a fluid without sand. Particles
+    array, except for those that hold two: ``positions``, x and y in turn, and
+    ``shear_stresses``. Some are empty in a fluid with nothing to put in
+    them, such as ``wetness`` in one without sand. Particles
     change order every step, so an index names a particle only in one read;
     ``ids`` follow a particle across steps.
 
@@ -521,6 +524,13 @@ class FluidParticles:
             soaking into sand, how much of the particle has gone, which its
             size does not show. Empty while no liquid of the fluid has been
             sand.
+        springs_formed: Nonzero for each particle that has formed its springs,
+            which it does in its first substep. Empty while no liquid of the
+            fluid has had any.
+        shear_stresses: The shear stress each particle of sand holds, which
+            keeps a slope up, two values each: half of what the push along x
+            is over that along y, and the shear between them. Zero for other
+            liquids, and empty while none has been sand.
         rest_density: Kernel density of liquid at rest.
     """
 
@@ -547,6 +557,26 @@ class FluidParticles:
         default_factory=lambda: _empty("f")
     )
     rest_density: float = 0.0
+    springs_formed: "array.array[int]" = dataclasses.field(
+        default_factory=lambda: _empty("B")
+    )
+    shear_stresses: "array.array[float]" = dataclasses.field(
+        default_factory=lambda: _empty("f")
+    )
+
+    def of_liquid(self, index: int) -> "FluidParticles":
+        """The particles of the liquid ``liquids`` numbers ``index``, as a
+        FluidParticles of their own, for :meth:`Liquid.spawn_particles`. It
+        needs ``liquids``; an array that is empty here is empty there."""
+        if len(self.liquids) != self.count:
+            raise ValueError("these particles were read without their liquids")
+        mask = [each == index for each in self.liquids]
+        made = FluidParticles(count=sum(mask), rest_density=self.rest_density)
+        for name, _, per in _PARTICLE_ARRAYS:
+            values = getattr(self, name)
+            wanted = mask if per == 1 else [each for each in mask for _ in range(per)]
+            setattr(made, name, array.array(values.typecode, compress(values, wanted)))
+        return made
 
     def position(self, index: int) -> Vec2:
         """The position of the particle at ``index``, as a :class:`.Vec2`."""
@@ -573,10 +603,86 @@ _PARTICLE_ARRAYS = (
     ("ids", "ids", 1),
     ("asleep", "asleep", 1),
     ("wetness", "wetness", 1),
+    ("springs_formed", "springsFormed", 1),
+    ("shear_stresses", "shearStresses", 2),
+)
+
+#: Those a spawn takes besides the positions: b2ParticleSpawnDef names them
+#: the same.
+_SPAWN_ARRAYS = tuple(
+    row
+    for row in _PARTICLE_ARRAYS
+    if row[0] not in ("positions", "liquids", "densities", "asleep")
 )
 
 #: The arrays read_particles can be asked for.
 PARTICLE_FIELDS = tuple(name for name, _, _ in _PARTICLE_ARRAYS)
+
+
+def _numbers(particles: FluidParticles, name: str) -> memoryview:
+    """An array of ``particles``, once it is sure to be what C will read it as."""
+    view = memoryview(getattr(particles, name))
+    like = getattr(_NO_PARTICLES, name)
+    real = view.format in ("f", "d")
+    if view.itemsize != like.itemsize or real != (like.typecode in "fd"):
+        raise TypeError(
+            f"{name} holds {view.format!r} values, not {like.typecode!r} ones"
+        )
+    return view.cast("B").cast(like.typecode)
+
+
+_NO_PARTICLES = FluidParticles()
+
+
+@dataclass
+class FluidSprings:
+    """Every spring of a fluid's elastic liquids, copied out of it by
+    :meth:`Fluid.read_springs`.
+
+    Each array holds one value per spring, at the same index.
+
+    Attributes:
+        ids_a: The particle at one end, by its number in
+            :attr:`FluidParticles.ids`. A spring outlasts a particle that was
+            removed until the next step, so it may be of none.
+        ids_b: The particle at the other end. Which is which means nothing.
+        rest_lengths: The length each spring pulls its ends back to.
+    """
+
+    ids_a: "array.array[int]" = dataclasses.field(
+        default_factory=lambda: _empty(_INT_CODES[ffi.sizeof("int")])
+    )
+    ids_b: "array.array[int]" = dataclasses.field(
+        default_factory=lambda: _empty(_INT_CODES[ffi.sizeof("int")])
+    )
+    rest_lengths: "array.array[float]" = dataclasses.field(
+        default_factory=lambda: _empty("f")
+    )
+
+    @property
+    def count(self) -> int:
+        """How many springs there are."""
+        return len(self.ids_a)
+
+    @classmethod
+    def _unpacked(cls, packed: bytes) -> "FluidSprings":
+        """The springs in C's records: two ids and a rest length each."""
+        made = cls()
+        ids = array.array(made.ids_a.typecode, packed)
+        made.ids_a, made.ids_b = ids[0::3], ids[1::3]
+        made.rest_lengths = array.array("f", packed)[2::3]
+        return made
+
+    def _packed(self) -> bytes:
+        """These springs as C's records."""
+        if not self.count == len(self.ids_b) == len(self.rest_lengths):
+            raise ValueError("the springs' arrays are not all of one length")
+        lengths = array.array("f", bytes(ffi.sizeof("b2FluidSpring") * self.count))
+        lengths[2::3] = array.array("f", self.rest_lengths)
+        packed = array.array(_INT_CODES[ffi.sizeof("int")], lengths.tobytes())
+        packed[0::3] = array.array(packed.typecode, self.ids_a)
+        packed[1::3] = array.array(packed.typecode, self.ids_b)
+        return packed.tobytes()
 
 
 def _copy_into(target: "array.array[Any]", source: Any, length: int) -> None:
@@ -818,6 +924,12 @@ def _region(region: Region) -> Any:
     )
 
 
+def _placed(polygon: Any, origin: VectorLike, rotation: Union[Rot, float]) -> Any:
+    """A polygon and where it is, as the spawn and its preview take them."""
+    rot = rotation if isinstance(rotation, Rot) else Rot(rotation)
+    return _pos(origin), rot.b2Rot[0], ffi.new("b2Polygon*", polygon.b2Polygon)
+
+
 def _liquid_id(liquid: Optional["Liquid"]) -> Any:
     """A liquid's id, or the null id for every liquid."""
     if liquid is None:
@@ -1046,6 +1158,18 @@ class Fluid(FixedAttributes):
             source = getattr(particles, c_name)
             _copy_into(target, source, count * per if name in wanted else 0)
         return result
+
+    def read_springs(self) -> FluidSprings:
+        """Every spring of the fluid's elastic liquids, copied out of it.
+
+        With :meth:`read_particles` it is all such a liquid needs to be made
+        again by :meth:`Liquid.spawn_particles`.
+        """
+        springs = lib.b2Fluid_GetSprings(self._fluid_id)
+        if springs.count == 0:
+            return FluidSprings()
+        size = springs.count * ffi.sizeof("b2FluidSpring")
+        return FluidSprings._unpacked(ffi.buffer(springs.springs, size)[:])
 
     # -- drawing -------------------------------------------------------------------
 
@@ -1744,11 +1868,161 @@ class Liquid(FixedAttributes):
         Args:
             polygon: A :class:`.PolygonDef` or :class:`.BoxDef`.
         """
-        rot = rotation if isinstance(rotation, Rot) else Rot(rotation)
-        c_polygon = ffi.new("b2Polygon*", polygon.b2Polygon)
         return lib.b2Liquid_SpawnPolygon(
-            self._liquid_id, _pos(origin), rot.b2Rot[0], c_polygon, _vec(velocity)
+            self._liquid_id, *_placed(polygon, origin, rotation), _vec(velocity)
         )
+
+    def spawn_particles(
+        self,
+        particles: Union[FluidParticles, Iterable[VectorLike]],
+        springs: Optional[FluidSprings] = None,
+    ) -> int:
+        """Add particles exactly where given: liquid read earlier, from this
+        fluid or another, or a list of points.
+
+        They keep their velocities, sizes, wetness and, for sand, the stresses
+        that hold a slope up, so a settled pool or heap comes back settled.
+        The fluid needs the same :attr:`~Fluid.particle_spacing`, and the
+        liquid the same settings, as when they were read. They start awake and
+        get new ids. None is left out inside a shape or other liquid, though
+        the next step pushes them out.
+
+        Every particle given joins this liquid, whatever its ``liquids`` says:
+        with several, spawn :meth:`FluidParticles.of_liquid` of each. A
+        :meth:`.World.snapshot` keeps a whole world, liquid included, but can
+        only go back into that world.
+
+        Args:
+            particles: What :meth:`Fluid.read_particles` gave, or one made by
+                hand, of which only ``positions`` is needed: an array left
+                empty takes C's default, at rest and at the finest size. Or
+                just the points.
+            springs: For an elastic liquid, what :meth:`Fluid.read_springs`
+                gave: the particles have those of its springs whose ends are
+                both among them, found by ``ids``, and pull back to the shape
+                they had. Without it they form springs as after any spawn, and
+                the shape they are given is their rest shape.
+
+        Returns:
+            int: How many it added: the first ones, if
+            :attr:`FluidDef.max_capacity` leaves no room for all.
+
+        Raises:
+            InvalidInputError: If a value is not finite, a size is one this
+                liquid's particles cannot have, or two particles have one id.
+            TypeError: If an array does not hold the type of number it should.
+            ValueError: If the arrays are not all of one length.
+
+        Example:
+            >>> from fluidfun import LiquidDef, World
+            >>> world = World()
+            >>> fluid = world.create_fluid()
+            >>> jelly = fluid.create_liquid(LiquidDef.jelly())
+            >>> _ = jelly.spawn_box((0, 0), (1, 1))
+            >>> world.step(1 / 60, 4)
+            >>> saved = fluid.read_particles(), fluid.read_springs()
+            >>> other = World().create_fluid().create_liquid(LiquidDef.jelly())
+            >>> other.spawn_particles(*saved) == saved[0].count
+            True
+        """
+        liquid_id = self._liquid_id
+        if not isinstance(particles, FluidParticles):
+            points = [Vec2(point) for point in particles]
+            particles = FluidParticles()
+            particles.positions.extend(xy for point in points for xy in point)
+        spawn_def = ffi.new("b2ParticleSpawnDef*", lib.b2DefaultParticleSpawnDef())
+        # The definition only points at the arrays: these keep them in place.
+        held = []
+
+        def give(name: str, c_name: str, per: int) -> int:
+            view = _numbers(particles, name)
+            if len(view) % per:
+                raise ValueError(f"{name} holds {per} values a particle")
+            if len(view):
+                held.append(ffi.from_buffer(view))
+                pointer = ffi.typeof(getattr(spawn_def, c_name))
+                setattr(spawn_def, c_name, ffi.cast(pointer, held[-1]))
+            return len(view) // per
+
+        count = give("positions", "positions", 2)
+        for name, c_name, per in _SPAWN_ARRAYS:
+            # Without springs to go with them, ids would leave none at all.
+            if springs is None and name in ("ids", "springs_formed"):
+                continue
+            length = give(name, c_name, per)
+            if length not in (0, count):
+                raise ValueError(f"{length} {name} for {count} positions")
+        spawn_def.count = count
+        if springs is not None and springs.count and count:
+            packed = springs._packed()
+            held.append(ffi.from_buffer("b2FluidSpring[]", packed))
+            spawn_def.springs = held[-1]
+            spawn_def.springCount = len(held[-1])
+        return lib.b2Liquid_SpawnParticles(liquid_id, spawn_def)
+
+    # Each preview takes its spawn's shape and says where the particles would
+    # go. Nothing changes: no liquid wakes, and the fluid does not grow.
+
+    def preview_box(
+        self, lower_bound: VectorLike, upper_bound: VectorLike
+    ) -> "array.array[float]":
+        """Where :meth:`spawn_box` would put particles, changing nothing.
+
+        Returns:
+            array.array: The positions, x and y in turn, as
+            :attr:`FluidParticles.positions` has them: with the gaps round
+            solid shapes, and stopping at :attr:`FluidDef.max_capacity`, but
+            without a look at liquid already there. Sizes are those a spawn
+            starts with; the next step merges many particles into fewer.
+
+        Raises:
+            InvalidInputError: If the spawn would refuse the shape.
+
+        Example:
+            >>> from fluidfun import World
+            >>> water = World().create_fluid().create_liquid()
+            >>> ghost = water.preview_box((0, 0), (1, 1))
+            >>> water.fluid.particle_count
+            0
+            >>> water.spawn_box((0, 0), (1, 1)) == len(ghost) // 2
+            True
+        """
+        shape = _pos(lower_bound), _pos(upper_bound)
+        return self._preview(lib.b2Liquid_PreviewBox, *shape)
+
+    def preview_circle(self, center: VectorLike, radius: float) -> "array.array[float]":
+        """Where :meth:`spawn_circle` would put particles, as
+        :meth:`preview_box` gives them."""
+        return self._preview(lib.b2Liquid_PreviewCircle, _pos(center), float(radius))
+
+    def preview_capsule(
+        self, center1: VectorLike, center2: VectorLike, radius: float
+    ) -> "array.array[float]":
+        """Where :meth:`spawn_capsule` would put particles, as
+        :meth:`preview_box` gives them."""
+        shape = _pos(center1), _pos(center2), float(radius)
+        return self._preview(lib.b2Liquid_PreviewCapsule, *shape)
+
+    def preview_polygon(
+        self,
+        polygon: Union["PolygonDef", "BoxDef"],
+        origin: VectorLike = (0, 0),
+        rotation: Union[Rot, float] = 0.0,
+    ) -> "array.array[float]":
+        """Where :meth:`spawn_polygon` would put particles, as
+        :meth:`preview_box` gives them."""
+        shape = _placed(polygon, origin, rotation)
+        return self._preview(lib.b2Liquid_PreviewPolygon, *shape)
+
+    def _preview(self, call: Any, *shape: Any) -> "array.array[float]":
+        liquid_id = self._liquid_id
+        positions = FluidParticles().positions
+        count = call(liquid_id, *shape, ffi.NULL, 0)
+        if count:
+            positions.frombytes(bytes(2 * count * positions.itemsize))
+            with ffi.from_buffer(positions) as room:
+                call(liquid_id, *shape, ffi.cast("b2Pos*", room), count)
+        return positions
 
 
 class Emitter(FixedAttributes):
