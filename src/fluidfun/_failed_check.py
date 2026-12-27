@@ -112,6 +112,19 @@ _ARGUMENTS: dict[str, dict[str, Optional[str]]] = {
         "polygon": "polygon",
         "velocity": "velocity",
     },
+    # The previews take what the spawns do, without the velocity.
+    "b2Liquid_PreviewBox": {"lower": "lower_bound", "upper": "upper_bound"},
+    "b2Liquid_PreviewCircle": {"center": "center", "radius": "radius"},
+    "b2Liquid_PreviewCapsule": {
+        "center1": "center1",
+        "center2": "center2",
+        "radius": "radius",
+    },
+    "b2Liquid_PreviewPolygon": {
+        "origin": "origin",
+        "rotation": "rotation",
+        "polygon": "polygon",
+    },
     "b2World_SetContactTuning": {
         "hertz": "contact_hertz",
         "dampingRatio": "contact_damping_ratio",
@@ -128,7 +141,7 @@ _LENGTH_OF_LIST = {"points": "pointCount", "vertices": "count"}
 #: The fields of definitions with no table, by C name: World's, which writes
 #: only gravity, as Box2D's defaults pass the checks on the rest, and those
 #: of fluidfun's calls that take keyword arguments in Python: fluid.explode(),
-#: write_draw_particles() and build_surface().
+#: write_draw_particles(), build_surface() and spawn_particles().
 _NO_TABLE = {
     "gravity": "gravity",
     "position": "position",
@@ -139,7 +152,16 @@ _NO_TABLE = {
     "fullSpeed": "full_speed",
     "cellSize": "cell_size",
     "threshold": "threshold",
+    "shearStresses": "shear_stresses",
+    "wetness": "wetness",
+    "ids": "ids",
+    "springs": "springs",
+    "springCount": "springs",
 }
+
+#: What b2Liquid_SpawnParticles finds of the ids and springs it was given.
+_GIVEN = {"idsDiffer": "ids", "pairsDiffer": "springs", "fewEnough": "springs"}
+_GIVEN_FIELD = re.compile(r"\bgiven\.(\w+)")
 
 #: A field of the definition passed. Where a condition names several, it is
 #: testing the last by way of the first: ``def->isLoop ? def->pointCount ...``.
@@ -161,6 +183,9 @@ def describe(function: str, condition: str, args: tuple[Any, ...]) -> _Found:
     # fluidfun checks a liquid's tuning through a pointer to it, t->stiffness
     # for def->tuning.stiffness.
     condition = _TUNING_POINTER.sub("def->tuning.", condition)
+    given = _GIVEN_FIELD.search(condition)
+    if given:
+        return _GIVEN.get(given[1]), None
     fields = _DEFINITION_FIELD.findall(condition)
     if fields:
         for each in args:

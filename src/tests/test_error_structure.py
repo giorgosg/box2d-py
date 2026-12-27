@@ -354,17 +354,6 @@ NOT_BOUND = {
     "b2Shape_SetChainSegment",
 }
 
-#: What fluidfun checks in calls not bound yet: spawning particles
-#: as they were read, and what a spawn would fill. Take a call off when it is bound.
-NOT_BOUND_YET = {
-    "b2Liquid_PreviewBox",
-    "b2Liquid_PreviewCapsule",
-    "b2Liquid_PreviewCircle",
-    "b2Liquid_PreviewPolygon",
-    "b2Liquid_SpawnParticles",
-    "AddParticles",  # b2Liquid_SpawnParticles's helper
-}
-
 JOINT_CREATE = re.compile(r"b2Create(\w+Joint)$")
 
 #: fluidfun checks its definitions in helpers, by the definition each checks.
@@ -377,7 +366,14 @@ HELPER_DEFINITION = {
     # The drawing calls' definitions, which are keyword arguments in Python.
     "b2Fluid_GetDrawParticles": "FluidDraw",
     "b2Fluid_BuildSurface": "FluidSurface",
+    "b2Liquid_SpawnParticles": "ParticleSpawn",
+    "AddParticles": "ParticleSpawn",  # its helper
 }
+
+#: What liquid.spawn_particles() calls, and what it takes: the arrays of a
+#: FluidParticles, and the springs.
+PARTICLES = {"b2Liquid_SpawnParticles", "AddParticles"}
+SPAWNED = {*fluidfun.fluid.PARTICLE_FIELDS, "springs"}
 
 #: The Python method each definition without a table is the arguments of.
 ARGUMENTS_OF = {
@@ -388,11 +384,6 @@ ARGUMENTS_OF = {
 
 #: fluidfun's tuning checks, through a pointer to def->tuning.
 TUNING = re.compile(r"(?<![\w>.])t->")
-
-
-def bound_sites():
-    """The checks in functions Python can call, or their helpers."""
-    return [site for site in sites() if site[0] not in NOT_BOUND_YET]
 
 
 def sites():
@@ -454,13 +445,13 @@ def about_definition(condition):
 
 
 def in_definitions():
-    return [site for site in bound_sites() if about_definition(site[2])]
+    return [site for site in sites() if about_definition(site[2])]
 
 
 def in_arguments():
     return [
         site
-        for site in bound_sites()
+        for site in sites()
         if not about_definition(site[2]) and hasattr(raw_lib, site[0])
     ]
 
@@ -480,12 +471,6 @@ def test_the_walk_sees_every_check():
     assert len(sites()) == written > 0
 
 
-def test_what_is_not_bound_yet_is_not_called():
-    package = pathlib.Path(fluidfun.__file__).parent
-    source = "".join(p.read_text(encoding="utf-8") for p in package.glob("*.py"))
-    assert not {name for name in NOT_BOUND_YET if f"lib.{name}(" in source}
-
-
 @needs_source
 @pytest.mark.parametrize("function, parameters, condition", in_definitions())
 def test_every_definition_check_has_an_answer(function, parameters, condition):
@@ -496,6 +481,8 @@ def test_every_definition_check_has_an_answer(function, parameters, condition):
         assert field == ("gravity" if "gravity" in condition else None)
     elif function in ARGUMENTS_OF:
         assert field in inspect.signature(ARGUMENTS_OF[function]).parameters
+    elif function in PARTICLES:
+        assert field in SPAWNED
     else:
         table = _structs[_struct_name(definition_of(function))]
         assert field in {each.name for each in table.fields()}
@@ -509,7 +496,9 @@ def test_every_argument_check_has_an_answer(function, parameters, condition):
         assert field is None
         return
     assert isinstance(field, str)
-    if function not in NOT_BOUND and python_class(function):
+    if function in PARTICLES:
+        assert field in SPAWNED
+    elif function not in NOT_BOUND and python_class(function):
         assert field in names_of(python_class(function))
     # The value must be the argument the check is about, not its neighbour.
     parameter, member = _PARAMETER.search(condition).groups()

@@ -522,8 +522,9 @@ def test_read_particles_copies_every_array(world):
     assert count == fluid.particle_count > 0
     assert len(particles.positions) == 2 * count
     for name in PARTICLE_FIELDS[1:]:
-        # Nothing here has been sand, so the fluid keeps no wetness.
-        expected = 0 if name == "wetness" else count
+        # Nothing here has been sand or elastic, so the fluid keeps none of these.
+        absent = name in ("wetness", "springs_formed", "shear_stresses")
+        expected = 0 if absent else count
         assert len(getattr(particles, name)) == expected, name
     assert set(particles.liquids) == {water.index}
     assert len(set(particles.ids)) == count
